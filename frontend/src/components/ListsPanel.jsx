@@ -21,7 +21,18 @@ export default function ListsPanel({ selectedId, onSelect }) {
   function submit(event) {
     event.preventDefault()
     const trimmed = title.trim()
-    if (trimmed) create.mutate({ title: trimmed })
+
+    // Display feedback if the list name is empty
+    if (!trimmed) {
+      window.dispatchEvent(
+        new CustomEvent('app-error', {
+          detail: 'Please enter a list name.'
+        })
+      )
+      return
+    }
+
+    create.mutate({ title: trimmed })
   }
 
   return (

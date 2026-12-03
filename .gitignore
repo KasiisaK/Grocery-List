@@ -3,3 +3,9 @@ __pycache__
 *.pyc
 .git
 .env*
+
+# for test and coverage 
+/reports/
+.coverage
+.pytest_cache/
+__pycache__/

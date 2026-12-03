@@ -1,0 +1,44 @@
+name: Backend Tests
+
+on:
+  push:
+    branches:
+      - main
+      - feature/backend-testing
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      # Get the project files.
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      # Run the backend tests and check coverage.
+      - name: Run backend tests
+        run: |
+          mkdir -p reports
+          docker compose -p grocery-tests -f compose.test.yml up --abort-on-container-exit --exit-code-from tests
+
+      # Save the generated reports.
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: reports/
+
+      # Remove the test containers and volumes.
+      - name: Clean up
+        if: always()
+        run: docker compose -p grocery-tests -f compose.test.yml down -v

@@ -4,7 +4,7 @@ __pycache__
 .git
 .env*
 
-# for test and coverage 
+# for test and coverage
 /reports/
 .coverage
 .pytest_cache/

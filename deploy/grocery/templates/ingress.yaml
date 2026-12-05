@@ -23,13 +23,24 @@ spec:
                 name: keycloak
                 port:
                   number: 8080
-          - path: /api
+          {{- range $name, $svc := .Values.services }}
+          - path: {{ $svc.path }}
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $name }}
+                port:
+                  number: 8000
+          {{- end }}
+          {{- if .Values.v1.enabled }}
+          - path: /api/v1
             pathType: Prefix
             backend:
               service:
                 name: backend
                 port:
                   number: 8000
+          {{- end }}
           - path: /
             pathType: Prefix
             backend:

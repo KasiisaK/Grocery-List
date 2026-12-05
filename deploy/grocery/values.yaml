@@ -1,25 +1,59 @@
+# The passwords live in the Kubernetes Secret
+
 domain: group-13-m7011e-ltu.se
-clusterIssuer: letsencrypt-prod    # change to letsencrypt-prod once staging works
+clusterIssuer: letsencrypt-prode
 secretName: grocery-secrets
 
 images:
-  backend: ghcr.io/kasiisak/grocery-backend:v1
-  frontend: ghcr.io/kasiisak/grocery-frontend:v1
+  frontend: ghcr.io/kasiisak/grocery-frontend:v2
   keycloak: quay.io/keycloak/keycloak:26.0.7
   postgres: postgres:16-alpine
+  rabbitmq: rabbitmq:3-management
 
 keycloak:
   realm: grocery
   clientId: grocery-frontend
 
+rabbitmq:
+  user: grocery                       # the password comes from the Secret (RABBITMQ_PASSWORD)
+  storage: 1Gi
+
+# The v1 monolith. Off in v2; set enabled: true to run it again next to the services.
+v1:
+  enabled: false
+  image: ghcr.io/kasiisak/grocery-backend:v1
+
+# One StatefulSet + Service is created for each entry (see templates/databases.yaml).
 databases:
   postgres:
     user: grocery
     db: grocery
-    passwordKey: POSTGRES_PASSWORD        # key inside the Secret
+    passwordKey: POSTGRES_PASSWORD
     storage: 1Gi
   keycloak-db:
     user: keycloak
     db: keycloak
     passwordKey: KEYCLOAK_DB_PASSWORD
     storage: 1Gi
+
+# One Deployment + Service + Ingress path for each entry (see templates/services.yaml).
+# Every service gets its own database on the "postgres" server above.
+services:
+  user-service:
+    image: ghcr.io/kasiisak/grocery-user-service:v2
+    database: users_db
+    path: /api/v2/users
+  list-service:
+    image: ghcr.io/kasiisak/grocery-list-service:v2
+    database: lists_db
+    path: /api/v2/lists
+    env:
+      USER_SERVICE_URL: http://user-service:8000
+  item-service:
+    image: ghcr.io/kasiisak/grocery-item-service:v2
+    database: items_db
+    path: /api/v2/items
+  notification-service:
+    image: ghcr.io/kasiisak/grocery-notification-service:v2
+    database: notifications_db
+    path: /api/v2/notifications

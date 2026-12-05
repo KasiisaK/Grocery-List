@@ -1,5 +1,19 @@
+# Shared settings, reused below with *keycloak-env and *rabbit-env
+x-keycloak-env: &keycloak-env
+  # Tokens say they were issued by the address the browser used...
+  KEYCLOAK_ISSUER: http://localhost:8081/realms/grocery
+  # ...but the services fetch the public keys over the Docker network.
+  KEYCLOAK_JWKS_URL: http://keycloak:8080/realms/grocery/protocol/openid-connect/certs
+  KEYCLOAK_CLIENT_ID: grocery-frontend
+
+x-rabbit-env: &rabbit-env
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_USER: ${RABBITMQ_USER:-grocery}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+
 services:
-  # Application database, using the offical image 
+  # ------------------------- infrastructure -------------------------
+  # Application database server. The v2 services each create their OWN database on it.
   postgres:
     image: postgres:16-alpine
     container_name: grocery-postgres
@@ -10,7 +24,7 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
     ports:
-      - "127.0.0.1:5432:5432"      # localhost for local Flask testing
+      - "127.0.0.1:5432:5432"      # localhost only, for a database GUI
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -20,7 +34,6 @@ services:
     networks: [grocery-network]
     restart: unless-stopped
 
-  # Keycloak database
   keycloak-db:
     image: postgres:16-alpine
     container_name: grocery-keycloak-db
@@ -39,7 +52,6 @@ services:
     networks: [grocery-network]
     restart: unless-stopped
 
-  # Keycloak: login, registration, tokens (development mode)
   keycloak:
     image: quay.io/keycloak/keycloak:26.0.7
     container_name: grocery-keycloak
@@ -60,46 +72,151 @@ services:
     networks: [grocery-network]
     restart: unless-stopped
 
-  # Flask API
+  # The message broker. Management UI: http://localhost:15672
+  rabbitmq:
+    image: rabbitmq:3-management
+    hostname: rabbitmq              # RabbitMQ stores its data under its host name, so keep it stable
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-grocery}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    ports:
+      - "127.0.0.1:15672:15672"     # management UI, localhost only
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+    networks: [grocery-network]
+    restart: unless-stopped
+
+  # ------------------------- v2 microservices -------------------------
+  # All four are built from the same services/Dockerfile; SERVICE picks the folder.
+  user-service:
+    build:
+      context: ./services
+      args:
+        SERVICE: user-service
+    environment:
+      <<: [*keycloak-env, *rabbit-env]
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/users_db
+      ADMIN_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks: [grocery-network]
+    restart: unless-stopped
+
+  list-service:
+    build:
+      context: ./services
+      args:
+        SERVICE: list-service
+    environment:
+      <<: [*keycloak-env, *rabbit-env]
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/lists_db
+      ADMIN_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/postgres
+      USER_SERVICE_URL: http://user-service:8000    # the one synchronous call
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks: [grocery-network]
+    restart: unless-stopped
+
+  item-service:
+    build:
+      context: ./services
+      args:
+        SERVICE: item-service
+    environment:
+      <<: [*keycloak-env, *rabbit-env]
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/items_db
+      ADMIN_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks: [grocery-network]
+    restart: unless-stopped
+
+  notification-service:
+    build:
+      context: ./services
+      args:
+        SERVICE: notification-service
+    environment:
+      <<: [*keycloak-env, *rabbit-env]
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/notifications_db
+      ADMIN_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks: [grocery-network]
+    restart: unless-stopped
+
+  # One address for the frontend, like the Ingress on the cluster: http://localhost:8000
+  gateway:
+    image: nginx:alpine
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "8000:80"
+    depends_on:
+      - user-service
+      - list-service
+      - item-service
+      - notification-service
+    networks: [grocery-network]
+    restart: unless-stopped
+
+  # ------------------------- frontend -------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:8000      # the gateway
+        VITE_KEYCLOAK_URL: http://localhost:8081
+    ports:
+      - "8080:80"
+    depends_on:
+      - gateway
+    networks: [grocery-network]
+    restart: unless-stopped
+
+  # ------------------------- v1 monolith (kept for comparison) -------------------------
+  # Not started by default. Start it with:  docker compose --profile v1 up -d backend
+  # API on http://localhost:8100/api/v1/...  (it uses the "grocery" database)
   backend:
+    profiles: ["v1"]
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: grocery-backend
     ports:
-      - "8000:8000"
+      - "8100:8000"
     environment:
       PYTHONUNBUFFERED: "1"
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      # Tokens say they were issued by the address the browser used...
-      KEYCLOAK_ISSUER: http://localhost:8081/realms/grocery
-      # ...but the backend fetches the public keys over the Docker network.
-      KEYCLOAK_JWKS_URL: http://keycloak:8080/realms/grocery/protocol/openid-connect/certs
-      KEYCLOAK_CLIENT_ID: grocery-frontend
+      <<: *keycloak-env
     depends_on:
       postgres:
         condition: service_healthy
     networks: [grocery-network]
     restart: unless-stopped
 
-  # React frontend
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-      args:
-        VITE_API_URL: http://localhost:8000
-    container_name: grocery-frontend
-    ports:
-      - "8080:80"
-    depends_on:
-      - backend
-    networks: [grocery-network]
-    restart: unless-stopped
-
 volumes:
   postgres-data:
   keycloak-db-data:
+  rabbitmq-data:
 
 networks:
   grocery-network:

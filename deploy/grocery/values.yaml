@@ -5,7 +5,7 @@ clusterIssuer: letsencrypt-prode
 secretName: grocery-secrets
 
 images:
-  frontend: ghcr.io/kasiisak/grocery-frontend:v2
+  frontend: ghcr.io/kasiisak/grocery-frontend:v3
   keycloak: quay.io/keycloak/keycloak:26.0.7
   postgres: postgres:16-alpine
   rabbitmq: rabbitmq:3-management
@@ -15,7 +15,7 @@ keycloak:
   clientId: grocery-frontend
 
 rabbitmq:
-  user: grocery                       # the password comes from the Secret (RABBITMQ_PASSWORD)
+  user: grocery
   storage: 1Gi
 
 # The v1 monolith. Off in v2; set enabled: true to run it again next to the services.
@@ -40,20 +40,20 @@ databases:
 # Every service gets its own database on the "postgres" server above.
 services:
   user-service:
-    image: ghcr.io/kasiisak/grocery-user-service:v2
+    image: ghcr.io/kasiisak/grocery-user-service:v3
     database: users_db
     path: /api/v2/users
   list-service:
-    image: ghcr.io/kasiisak/grocery-list-service:v2
+    image: ghcr.io/kasiisak/grocery-list-service:v3
     database: lists_db
     path: /api/v2/lists
     env:
       USER_SERVICE_URL: http://user-service:8000
   item-service:
-    image: ghcr.io/kasiisak/grocery-item-service:v2
+    image: ghcr.io/kasiisak/grocery-item-service:v3
     database: items_db
     path: /api/v2/items
   notification-service:
-    image: ghcr.io/kasiisak/grocery-notification-service:v2
+    image: ghcr.io/kasiisak/grocery-notification-service:v3
     database: notifications_db
     path: /api/v2/notifications

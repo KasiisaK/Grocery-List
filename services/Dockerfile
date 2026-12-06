@@ -13,7 +13,8 @@ COPY common ./common
 COPY ${SERVICE}/ .
 
 RUN adduser --system --uid 1001 appuser
-USER appuser
+# A NUMERIC user: the container runtime does not have to look the name up in /etc/passwd
+USER 1001
 
 EXPOSE 8000
 ENV PYTHONUNBUFFERED=1

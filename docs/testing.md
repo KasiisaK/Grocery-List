@@ -38,7 +38,9 @@ Tested on 3 December 2026.
 
 | Actual coverage | **74.28%** |
 
-The existing Flask backend meets the 50% coverage requirement. The test run fails if coverage falls below 50%.
+The original Flask backend achieved 74.28% coverage.
+The test run fails if coverage falls below 50%.
+The new microservices have not yet been included in the coverage measurement.
 
 ## How to Run the Tests
 

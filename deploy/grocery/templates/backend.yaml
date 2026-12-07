@@ -1,3 +1,4 @@
+{{- if .Values.v1.enabled }}
 {{- $pg := .Values.databases.postgres }}
 apiVersion: apps/v1
 kind: Deployment
@@ -21,7 +22,7 @@ spec:
           command: ["sh", "-c", "until pg_isready -h postgres -p 5432; do echo waiting for postgres; sleep 2; done"]
       containers:
         - name: backend
-          image: {{ .Values.images.backend }}
+          image: {{ .Values.v1.image }}
           ports:
             - containerPort: 8000
           env:
@@ -65,3 +66,4 @@ spec:
   ports:
     - port: 8000
       targetPort: 8000
+{{- end }}

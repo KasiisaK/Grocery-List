@@ -1,7 +1,7 @@
 # The passwords live in the Kubernetes Secret
 
 domain: group-13-m7011e-ltu.se
-clusterIssuer: letsencrypt-prode
+clusterIssuer: letsencrypt-prod
 secretName: grocery-secrets
 
 images:

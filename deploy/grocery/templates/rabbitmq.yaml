@@ -1,3 +1,4 @@
+
 apiVersion: v1
 kind: Service
 metadata:
@@ -18,8 +19,8 @@ kind: StatefulSet
 metadata:
   name: rabbitmq
 spec:
-  serviceName: rabbitmq          # a StatefulSet gives the pod a stable name (rabbitmq-0),
-  replicas: 1                    # and RabbitMQ stores its data under its own host name
+  serviceName: rabbitmq
+  replicas: 1
   selector:
     matchLabels:
       app: rabbitmq
@@ -29,17 +30,34 @@ spec:
         app: rabbitmq
     spec:
       enableServiceLinks: false
-      # Run as the image's "rabbitmq" user (uid 999) from the start. The image's startup
-      # script only looks that user up BY NAME when it starts as root.
+
       securityContext:
         runAsUser: 999
         runAsGroup: 999
         fsGroup: 999
+
+      # Fix permissions on the persistent RabbitMQ volume
+      # before RabbitMQ starts.
+      initContainers:
+        - name: fix-cookie-permissions
+          image: {{ .Values.images.rabbitmq }}
+          command:
+            - sh
+            - -c
+            - |
+              if [ -f /var/lib/rabbitmq/.erlang.cookie ]; then
+                chmod 600 /var/lib/rabbitmq/.erlang.cookie
+                chown 999:999 /var/lib/rabbitmq/.erlang.cookie
+              fi
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/rabbitmq
+
       containers:
         - name: rabbitmq
           image: {{ .Values.images.rabbitmq }}
-          # Precaution: the same AppArmor override that PostgreSQL needed on these VMs
-          # (disk access). Remove it if RabbitMQ starts fine without it.
           securityContext:
             appArmorProfile:
               type: Unconfined
@@ -66,6 +84,7 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/rabbitmq
+
   volumeClaimTemplates:
     - metadata:
         name: data

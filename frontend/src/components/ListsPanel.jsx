@@ -37,7 +37,7 @@ export default function ListsPanel({ selectedId, onSelect }) {
 
   return (
     <section className="panel">
-      <h2>My lists</h2>
+      <h2>My lists (argoCDTest)</h2>
       <form className="row" onSubmit={submit}>
         <input
           className="grow"

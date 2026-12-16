@@ -1,0 +1,53 @@
+services:
+  # Separate PostgreSQL database for automated testing.
+  test-db:
+    image: postgres:16-alpine
+
+    environment:
+      POSTGRES_USER: grocery_test
+      POSTGRES_PASSWORD: test_only
+      POSTGRES_DB: grocery_test
+
+    # Verify that PostgreSQL is ready before running tests.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U grocery_test -d grocery_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  # Python environment for backend tests and coverage.
+  tests:
+    image: python:3.12-slim
+    working_dir: /app
+
+    # Mount backend source code without modifying it.
+    volumes:
+      - ./backend:/app:ro
+
+      # Save test on the host computer.
+      - ./reports:/reports
+
+    environment:
+      DATABASE_URL: postgresql://grocery_test:test_only@test-db:5432/grocery_test
+      GROCERY_TESTING: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      COVERAGE_FILE: /tmp/.coverage
+
+    # Wait until the test database is available.
+    depends_on:
+      test-db:
+        condition: service_healthy
+
+    # Install testing dependencies and execute tests.
+    command:
+      - sh
+      - -c
+      - >-
+        pip install -r requirements-test.txt &&
+        python -m pytest -v -p no:cacheprovider
+        --cov=apiv1
+        --cov-report=term-missing
+        --cov-report=html:/reports/htmlcov
+        --cov-report=xml:/reports/coverage.xml
+        --junitxml=/reports/test-results.xml
+        --cov-fail-under=50

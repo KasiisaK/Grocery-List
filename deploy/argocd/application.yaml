@@ -1,0 +1,29 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+
+metadata:
+  name: grocery
+  namespace: argocd
+
+spec:
+  project: default
+
+  # Read the Helm chart from GitHub.
+  source:
+    repoURL: https://github.com/KasiisaK/Grocery-List.git
+    targetRevision: main
+    path: deploy/grocery
+    helm:
+      releaseName: grocery
+
+  # Use the existing Kubernetes deployment.
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: grocery-list
+
+  # Use manual synchronization during the initial setup.
+  syncPolicy:
+    automated:
+      enabled: false
+      prune: false
+      selfHeal: false

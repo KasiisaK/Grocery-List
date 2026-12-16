@@ -1,0 +1,121 @@
+# CI: run all backend tests on every push and pull request.
+# CD: on main, build the images, tag them with the commit, and write the new tags into the
+#     Helm chart in Git. Argo CD notices the change in Git and updates the cluster.
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOMAIN: group-13-m7011e-ltu.se   # baked into the frontend image
+
+jobs:
+  # ---------------------------------------------------------------- 1. tests
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Prepare report folders
+        run: mkdir -p reports/microservices
+
+      - name: v1 backend tests (coverage must be at least 50%)
+        run: docker compose -p grocery-tests -f compose.test.yml up --abort-on-container-exit --exit-code-from tests
+
+      - name: v2 microservice tests (coverage must be at least 50%)
+        run: docker compose -p grocery-ms-tests -f compose.microservices.test.yml up --abort-on-container-exit --exit-code-from tests
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-reports
+          path: reports/
+
+      - name: Remove test containers and volumes
+        if: always()
+        run: |
+          docker compose -p grocery-tests -f compose.test.yml down -v
+          docker compose -p grocery-ms-tests -f compose.microservices.test.yml down -v
+
+  # ---------------------------------------------------------------- 2. images
+  # Only on pushes to main, and only if every test passed.
+  images:
+    needs: tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write          # lets the built-in token push to ghcr.io
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [user-service, list-service, item-service, notification-service, frontend]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Log in to the GitHub container registry
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build and push ${{ matrix.name }}
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr 'A-Z' 'a-z')   # registry names must be lowercase
+          IMAGE=ghcr.io/$OWNER/grocery-${{ matrix.name }}:${GITHUB_SHA::7}   # tag = short commit id
+          if [ "${{ matrix.name }}" = "frontend" ]; then
+            docker build -t "$IMAGE" \
+              --build-arg VITE_API_URL=https://$DOMAIN \
+              --build-arg VITE_KEYCLOAK_URL=https://$DOMAIN/auth ./frontend
+          else
+            docker build -t "$IMAGE" --build-arg SERVICE=${{ matrix.name }} ./services
+          fi
+          docker push "$IMAGE"
+
+  # ---------------------------------------------------------------- 3. GitOps hand-over
+  # Write the new image tags into the Helm chart and commit. Argo CD does the actual deploy.
+  update-manifests:
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write          # lets the job push the commit
+    concurrency:
+      group: release           # never two of these at once
+      cancel-in-progress: false
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v6
+        with:
+          ref: main
+
+      - name: Point the Helm chart at the new images
+        run: |
+          TAG=${GITHUB_SHA::7}
+          sed -i -E "s#(grocery-(user-service|list-service|item-service|notification-service|frontend):)[A-Za-z0-9._-]+#\1${TAG}#" deploy/grocery/values.yaml
+          git diff --stat
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add deploy/grocery/values.yaml
+          if git diff --cached --quiet; then echo "Tags already up to date"; exit 0; fi
+          git commit -m "ci: deploy ${GITHUB_SHA::7} [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main

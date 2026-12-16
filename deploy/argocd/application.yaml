@@ -1,14 +1,13 @@
+# Tells Argo CD: "keep the cluster identical to deploy/grocery in this Git repository".
 apiVersion: argoproj.io/v1alpha1
 kind: Application
-
 metadata:
   name: grocery
   namespace: argocd
-
 spec:
   project: default
 
-  # Read the Helm chart from GitHub.
+  # Where the desired state lives: the Helm chart in Git
   source:
     repoURL: https://github.com/KasiisaK/Grocery-List.git
     targetRevision: main
@@ -16,14 +15,18 @@ spec:
     helm:
       releaseName: grocery
 
-  # Use the existing Kubernetes deployment.
+  # Where it runs
   destination:
     server: https://kubernetes.default.svc
     namespace: grocery-list
 
-  # Use manual synchronization during the initial setup.
   syncPolicy:
     automated:
-      enabled: false
-      prune: false
-      selfHeal: false
+      prune: true       # delete resources that were removed from Git
+      selfHeal: true    # undo manual changes made with kubectl
+    retry:              # do retries if fail 
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

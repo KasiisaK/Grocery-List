@@ -37,6 +37,7 @@ async function request(path, { method = 'GET', body } = {}) {
 export const api = {
   // user-service
   me: () => request('/users/me'),
+  deleteMe: () => request('/users/me', { method: 'DELETE' }),
   searchUsers: (text) => request(`/users?search=${encodeURIComponent(text)}`),
 
   // list-service (+ item-service for the counts)

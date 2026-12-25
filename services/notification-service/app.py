@@ -1,5 +1,6 @@
 """notification-service: reacts to events, nothing waits for it.
-Consumes: member.added  (tells the invited person)"""
+Consumes: member.added  (tells the invited person)
+          user.deleted  (deletes that user's notifications)"""
 import os
 
 from flask import jsonify
@@ -34,6 +35,10 @@ def mark_all_read():
 
 
 def on_event(conn, event):
+    if event["routing_key"] == "user.deleted":
+        conn.execute("DELETE FROM notifications WHERE user_id = %s::uuid",
+                     (event["payload"]["user_id"],))
+        return
     if event["routing_key"] != "member.added":
         return
     # Idempotency: handle each event id only once, even if RabbitMQ delivers it twice

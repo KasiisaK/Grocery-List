@@ -15,7 +15,7 @@ DEAD_LETTER_EXCHANGE = "grocery.dlx"
 QUEUES = {
     "list-service.q": ["user.deleted"],
     "item-service.q": ["list.*", "member.*", "user.deleted"],
-    "notification-service.q": ["member.added"],
+    "notification-service.q": ["member.added", "user.deleted"],
 }
 
 

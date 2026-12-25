@@ -18,16 +18,27 @@ const root = createRoot(document.getElementById('root'))
 
 // Log in first, then render. (Doing this outside React avoids Keycloak being
 // initialised twice by React's development double-render.)
-initAuth()
-  .then(() =>
-    root.render(
-      <React.StrictMode>
-        <QueryClientProvider client={queryClient}>
-          <App />
-        </QueryClientProvider>
-      </React.StrictMode>
+function start() {
+  initAuth()
+    .then(() =>
+      root.render(
+        <React.StrictMode>
+          <QueryClientProvider client={queryClient}>
+            <App />
+          </QueryClientProvider>
+        </React.StrictMode>
+      )
     )
+    .catch(() => {
+      root.render(<p className="fatal">Could not reach the login server. Is Keycloak running?</p>)
+    })
+}
+
+// App.jsx sends people here after deleting their account. There is no login to start with.
+if (new URLSearchParams(window.location.search).has('account-deleted')) {
+  root.render(
+    <p className="fatal">Your account has been deleted. <a href="/">Go to the login page</a></p>
   )
-  .catch(() => {
-    root.render(<p className="fatal">Could not reach the login server. Is Keycloak running?</p>)
-  })
+} else {
+  start()
+}

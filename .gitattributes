@@ -1,2 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# Runs inside a Linux container, which cannot read Windows line endings
+deploy/keycloak-setup.sh text eol=lf

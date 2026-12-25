@@ -102,6 +102,9 @@ services:
     environment:
       <<: [*keycloak-env, *rabbit-env]
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/users_db
+      # Lets this service delete Keycloak accounts (see deploy/keycloak-setup.sh)
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:-}
       ADMIN_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/postgres
     depends_on:
       postgres:

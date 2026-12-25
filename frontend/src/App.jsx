@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { api } from './api'
 import { logout } from './auth'
 import ListsPanel from './components/ListsPanel'
@@ -10,7 +10,23 @@ export default function App() {
   const [error, setError] = useState('')
 
   // Also creates our profile row on the first visit, so others can find you.
-  const me = useQuery({ queryKey: ['me'], queryFn: api.me })
+  // Fetched only once: a refetch right after the account is deleted would create it again.
+  const me = useQuery({ queryKey: ['me'], queryFn: api.me, staleTime: Infinity })
+
+  const deleteAccount = useMutation({
+    mutationFn: api.deleteMe,
+    // Leave the app completely (see main.jsx), so nothing keeps using the old login
+    onSuccess: () => window.location.replace('/?account-deleted'),
+  })
+
+  function confirmDelete() {
+    const sure = window.confirm(
+      'Delete your account?\n\n' +
+      'This removes your login and all lists you own, also for the people you share them with. ' +
+      'It cannot be undone.'
+    )
+    if (sure) deleteAccount.mutate()
+  }
 
   useEffect(() => {
     const onError = (event) => setError(event.detail)
@@ -31,6 +47,13 @@ export default function App() {
         <div className="row">
           <span>{me.data?.username}</span>
           <button className="secondary small" onClick={logout}>Log out</button>
+          <button
+            className="danger small"
+            onClick={confirmDelete}
+            disabled={deleteAccount.isPending || deleteAccount.isSuccess}
+          >
+            {deleteAccount.isPending ? 'Deleting…' : 'Delete account'}
+          </button>
         </div>
       </header>
 

@@ -2,8 +2,9 @@
 import uuid
 
 import pytest
+import requests
 
-from common import db
+from common import db, keycloak_admin
 
 
 @pytest.mark.parametrize(
@@ -75,6 +76,61 @@ def test_unknown_user(service, auth_headers):
     )
 
     assert response.status_code == 404
+
+
+def user_and_event_counts():
+    with db.get_conn() as conn:
+        users = conn.execute("SELECT count(*) AS n FROM users").fetchone()["n"]
+        events = conn.execute(
+            "SELECT count(*) AS n FROM outbox WHERE routing_key = 'user.deleted'"
+        ).fetchone()["n"]
+    return users, events
+
+
+def test_delete_account(service, auth_headers, monkeypatch):
+    client = service("user-service").app.test_client()
+    user_id = uuid.uuid4()
+    headers = auth_headers(user_id)
+    deleted = []
+    monkeypatch.setattr(keycloak_admin, "ADMIN_CLIENT_SECRET", "test")
+    monkeypatch.setattr(keycloak_admin, "delete_account", deleted.append)
+    client.get("/api/v2/users/me", headers=headers)
+
+    response = client.delete("/api/v2/users/me", headers=headers)
+
+    assert response.status_code == 204
+    assert deleted == [user_id]
+    assert user_and_event_counts() == (0, 1)
+
+
+def test_delete_account_when_keycloak_fails(service, auth_headers, monkeypatch):
+    client = service("user-service").app.test_client()
+    headers = auth_headers()
+
+    def fail(user_id):
+        raise requests.ConnectionError("Keycloak is down")
+
+    monkeypatch.setattr(keycloak_admin, "ADMIN_CLIENT_SECRET", "test")
+    monkeypatch.setattr(keycloak_admin, "delete_account", fail)
+    client.get("/api/v2/users/me", headers=headers)
+
+    response = client.delete("/api/v2/users/me", headers=headers)
+
+    # Nothing may be half deleted
+    assert response.status_code == 502
+    assert user_and_event_counts() == (1, 0)
+
+
+def test_delete_account_not_configured(service, auth_headers, monkeypatch):
+    client = service("user-service").app.test_client()
+    headers = auth_headers()
+    monkeypatch.setattr(keycloak_admin, "ADMIN_CLIENT_SECRET", "")
+    client.get("/api/v2/users/me", headers=headers)
+
+    response = client.delete("/api/v2/users/me", headers=headers)
+
+    assert response.status_code == 503
+    assert user_and_event_counts() == (1, 0)
 
 
 # List service
@@ -271,6 +327,27 @@ def test_notification_lifecycle(service, auth_headers):
     )
 
     assert response.json[0]["is_read"] is True
+
+
+def test_deleted_user_loses_notifications(service, auth_headers):
+    module = service("notification-service")
+    client = module.app.test_client()
+    deleted_user, other_user = uuid.uuid4(), uuid.uuid4()
+
+    with db.get_conn() as conn:
+        for user_id in (deleted_user, other_user):
+            conn.execute(
+                "INSERT INTO notifications (user_id, message) VALUES (%s, 'hi')", (user_id,)
+            )
+        module.on_event(conn, {
+            "event_id": str(uuid.uuid4()),
+            "routing_key": "user.deleted",
+            "payload": {"user_id": str(deleted_user)},
+        })
+
+    for user_id, expected in ((deleted_user, 0), (other_user, 1)):
+        response = client.get("/api/v2/notifications", headers=auth_headers(user_id))
+        assert len(response.json) == expected
 
 
 def test_read_notifications_without_token(service):

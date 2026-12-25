@@ -43,6 +43,11 @@ services:
     image: ghcr.io/kasiisak/grocery-user-service:4905257
     database: users_db
     path: /api/v2/users
+    env:
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080/auth
+    # Extra variables read from the Secret (variable name: key in the Secret)
+    secretEnv:
+      KEYCLOAK_ADMIN_CLIENT_SECRET: KEYCLOAK_ADMIN_CLIENT_SECRET   # see deploy/keycloak-setup.sh
   list-service:
     image: ghcr.io/kasiisak/grocery-list-service:4905257
     database: lists_db

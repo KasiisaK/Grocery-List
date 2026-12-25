@@ -2,8 +2,10 @@
 Publishes:  user.deleted   (other services clean up their own data)"""
 import os
 
+import requests
 from flask import jsonify, request
 
+from common import keycloak_admin
 from common.auth import current_user_id, current_username, require_auth
 from common.db import get_conn, init_db
 from common.events import emit, start_outbox_publisher
@@ -42,12 +44,20 @@ def get_me():
 @app.delete("/api/v2/users/me")
 @require_auth
 def delete_me():
-    """Delete my profile and tell the other services to delete my data (GDPR erasure).
-    The Keycloak account itself must be removed separately."""
-    with get_conn() as conn:
-        conn.execute("DELETE FROM users WHERE id = %s", (current_user_id(),))
-        # Same transaction as the delete: either both happen or neither does
-        emit(conn, "user.deleted", {"user_id": str(current_user_id())})
+    """Delete my profile and my Keycloak account, and tell the other services to delete
+    my data (GDPR erasure)."""
+    if not keycloak_admin.is_configured():
+        return jsonify({"error": "Account deletion is not set up on this server"}), 503
+    try:
+        with get_conn() as conn:
+            conn.execute("DELETE FROM users WHERE id = %s", (current_user_id(),))
+            # Same transaction as the delete: either both happen or neither does
+            emit(conn, "user.deleted", {"user_id": str(current_user_id())})
+            # Last, before the commit: if Keycloak fails, the changes above are rolled back
+            keycloak_admin.delete_account(current_user_id())
+    except requests.RequestException as error:
+        print(f"[keycloak] could not delete an account: {error!r}", flush=True)
+        return jsonify({"error": "Could not delete your account, please try again"}), 502
     return "", 204
 
 

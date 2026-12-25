@@ -57,6 +57,14 @@ spec:
             - name: {{ $key }}
               value: {{ $value | quote }}
             {{- end }}
+            {{- range $key, $secretKey := $svc.secretEnv }}
+            - name: {{ $key }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.secretName }}
+                  key: {{ $secretKey }}
+                  optional: true   # without it the pod still starts, only that feature is off
+            {{- end }}
           readinessProbe:
             httpGet:
               path: /health

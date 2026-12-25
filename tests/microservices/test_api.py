@@ -1,8 +1,10 @@
 
+import re
 import uuid
 
 import pytest
 import requests
+import yaml
 
 from common import db, keycloak_admin
 
@@ -42,6 +44,39 @@ def test_invalid_token(service, name, endpoint):
     )
 
     assert response.status_code == 401
+
+
+# API documentation
+
+@pytest.mark.parametrize(
+    "name, path",
+    [
+        ("user-service", "/api/v2/users"),
+        ("list-service", "/api/v2/lists"),
+        ("item-service", "/api/v2/items"),
+        ("notification-service", "/api/v2/notifications"),
+    ],
+)
+def test_openapi_matches_the_code(service, name, path):
+    """Fails if an endpoint is added or removed without updating openapi.yaml."""
+    app = service(name).app
+
+    response = app.test_client().get(f"{path}/openapi.yaml")
+
+    assert response.status_code == 200
+    documented = {
+        (method.upper(), url)
+        for url, operations in yaml.safe_load(response.data)["paths"].items()
+        for method in operations
+        if method != "parameters"
+    }
+    implemented = {
+        (method, re.sub(r"<(?:\w+:)?(\w+)>", r"{\1}", rule.rule))
+        for rule in app.url_map.iter_rules()
+        for method in rule.methods - {"HEAD", "OPTIONS"}
+        if rule.rule.startswith("/api/") and not rule.rule.endswith("/openapi.yaml")
+    }
+    assert documented == implemented
 
 
 # User service

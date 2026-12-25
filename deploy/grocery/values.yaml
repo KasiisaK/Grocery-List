@@ -9,6 +9,7 @@ images:
   keycloak: quay.io/keycloak/keycloak:26.0.7
   postgres: postgres:16-alpine
   rabbitmq: rabbitmq:3-management
+  swagger: swaggerapi/swagger-ui:v5.30.2
 
 keycloak:
   realm: grocery

@@ -13,7 +13,7 @@ from common.validation import (bad_request, json_body, parse_fields, valid_bool,
                                valid_list_id, valid_quantity, valid_text, valid_unit)
 from common.web import create_app
 
-app = create_app(__name__)
+app = create_app(__name__, "/api/v2/items")
 
 OWNER, EDITOR, VIEWER = "owner", "editor", "viewer"
 CAN_EDIT = {OWNER, EDITOR}

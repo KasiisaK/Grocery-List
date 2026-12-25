@@ -1,0 +1,172 @@
+openapi: 3.0.3
+info:
+  title: item-service
+  version: "2.0"
+  description: |
+    The items on a list. Owners and editors may change items, viewers may only read them.
+
+    It learns who may use a list from events. Right after a list is created it can therefore take
+    a moment before items can be added (eventual consistency).
+
+    **Publishes** (RabbitMQ): nothing
+
+    **Consumes:** `list.created`, `list.deleted`, `member.added`, `member.updated`, `member.removed`, `user.deleted`
+servers:
+  - url: /          # same address as this page, so it works both locally and on the VM
+security:
+  - bearerAuth: []  # every endpoint needs a login token
+
+paths:
+  /api/v2/items:
+    get:
+      tags: [Items]
+      summary: The items on a list
+      description: Gives an empty list if you have no access to the list.
+      parameters:
+        - name: list_id
+          in: query
+          required: true
+          schema: {type: integer}
+          example: 1
+      responses:
+        "200":
+          description: Unchecked items first
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/Item"}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+    post:
+      tags: [Items]
+      summary: Add an item (owner or editor)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - type: object
+                  properties:
+                    list_id: {type: integer, minimum: 1, example: 1}
+                - $ref: "#/components/schemas/ItemInput"
+                - required: [list_id, name]
+      responses:
+        "201":
+          description: Added
+          content: {application/json: {schema: {$ref: "#/components/schemas/Item"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v2/items/counts:
+    get:
+      tags: [Items]
+      summary: Number of items and ticked items per list
+      description: |
+        Lists that are empty or that you have no access to are left out. No ids, or more than 100, gives `{}`.
+      parameters:
+        - name: list_ids
+          in: query
+          description: Comma-separated list ids
+          schema: {type: string}
+          example: 1,2,3
+      responses:
+        "200":
+          description: One entry per list, with the list id as key
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+                  properties:
+                    item_count: {type: integer}
+                    checked_count: {type: integer}
+              example: {"1": {item_count: 7, checked_count: 2}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+
+  /api/v2/items/{item_id}:
+    parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema: {type: integer, example: 1}
+    patch:
+      tags: [Items]
+      summary: Change or tick an item (owner or editor)
+      description: Send only the fields to change, at least one.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/ItemInput"}}}
+      responses:
+        "200":
+          description: The updated item
+          content: {application/json: {schema: {$ref: "#/components/schemas/Item"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    delete:
+      tags: [Items]
+      summary: Delete an item (owner or editor)
+      responses:
+        "204": {description: Deleted}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token from Keycloak. Paste only the token, without "Bearer".
+
+  responses:
+    BadRequest:
+      description: The input is not valid
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    Unauthorized:
+      description: The token is missing, invalid or expired
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    Forbidden:
+      description: Your role on this list does not allow this
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    NotFound:
+      description: It does not exist, or you have no access to it
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: {type: string, example: Something went wrong}
+
+    ItemInput:
+      type: object
+      properties:
+        name: {type: string, minLength: 1, maxLength: 100, example: Milk}
+        quantity:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+          maximum: 99999999.99
+          nullable: true
+          example: 1.5
+        unit: {type: string, minLength: 1, maxLength: 10, nullable: true, example: l}
+        is_checked: {type: boolean, default: false}
+
+    Item:
+      type: object
+      properties:
+        id: {type: integer, example: 1}
+        list_id: {type: integer, example: 1}
+        name: {type: string, example: Milk}
+        quantity: {type: number, nullable: true, example: 1.5}
+        unit: {type: string, nullable: true, example: l}
+        is_checked: {type: boolean}
+        added_by: {type: string, format: uuid, nullable: true, description: Null if that user deleted their account}
+        created_at: {type: string, example: "Fri, 25 Dec 2026 12:00:00 GMT"}

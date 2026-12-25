@@ -42,7 +42,7 @@ services:
       - -c
       - >-
         pip install -r services/common/requirements.txt
-        'pytest>=8.3,<10' 'pytest-cov>=5,<8' &&
+        'pytest>=8.3,<10' 'pytest-cov>=5,<8' 'pyyaml>=6' &&
         python -m pytest tests -v -p no:cacheprovider
         --cov=/app/services/common
         --cov=/app/services/user-service

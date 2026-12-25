@@ -11,7 +11,7 @@ from common.db import get_conn, init_db
 from common.events import emit, start_outbox_publisher
 from common.web import create_app
 
-app = create_app(__name__)
+app = create_app(__name__, "/api/v2/users")
 
 init_db(os.path.join(os.path.dirname(os.path.abspath(__file__)), "schema.sql"))
 start_outbox_publisher()

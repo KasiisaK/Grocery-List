@@ -23,6 +23,14 @@ spec:
                 name: keycloak
                 port:
                   number: 8080
+          # Swagger page for all services (see templates/swagger.yaml)
+          - path: /api-docs
+            pathType: Prefix
+            backend:
+              service:
+                name: swagger-ui
+                port:
+                  number: 8080
           {{- range $name, $svc := .Values.services }}
           - path: {{ $svc.path }}
             pathType: Prefix

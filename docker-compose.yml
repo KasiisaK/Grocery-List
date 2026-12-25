@@ -166,6 +166,22 @@ services:
     networks: [grocery-network]
     restart: unless-stopped
 
+  # One Swagger page for all four services: http://localhost:8000/api-docs
+  # It holds no documentation itself. The browser fetches openapi.yaml from each service.
+  swagger-ui:
+    image: swaggerapi/swagger-ui:v5.30.2
+    environment:
+      BASE_URL: /api-docs
+      PERSIST_AUTHORIZATION: "true"     # keep the token when the page is reloaded
+      VALIDATOR_URL: none               # no calls to the public swagger.io validator
+      URLS: >-
+        [{"name": "user-service", "url": "/api/v2/users/openapi.yaml"},
+        {"name": "list-service", "url": "/api/v2/lists/openapi.yaml"},
+        {"name": "item-service", "url": "/api/v2/items/openapi.yaml"},
+        {"name": "notification-service", "url": "/api/v2/notifications/openapi.yaml"}]
+    networks: [grocery-network]
+    restart: unless-stopped
+
   # One address for the frontend, like the Ingress on the cluster: http://localhost:8000
   gateway:
     image: nginx:alpine
@@ -178,6 +194,7 @@ services:
       - list-service
       - item-service
       - notification-service
+      - swagger-ui
     networks: [grocery-network]
     restart: unless-stopped
 

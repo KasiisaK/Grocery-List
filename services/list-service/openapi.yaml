@@ -1,0 +1,255 @@
+openapi: 3.0.3
+info:
+  title: list-service
+  version: "2.0"
+  description: |
+    Grocery lists and their members. This service decides who may see a list.
+
+    Roles on a list: `owner` (everything), `editor` (change items), `viewer` (read only).
+
+    **Publishes** (RabbitMQ): `list.created`, `list.deleted`, `member.added`, `member.updated`, `member.removed`
+
+    **Consumes:** `user.deleted`
+servers:
+  - url: /          # same address as this page, so it works both locally and on the VM
+security:
+  - bearerAuth: []  # every endpoint needs a login token
+
+paths:
+  /api/v2/lists:
+    get:
+      tags: [Lists]
+      summary: Lists I own or am a member of
+      responses:
+        "200":
+          description: Newest first
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/List"}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+    post:
+      tags: [Lists]
+      summary: Create a list
+      description: Publishes `list.created`, so item-service knows who may use the list.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/ListInput"
+                - required: [title]
+      responses:
+        "201":
+          description: Created
+          content: {application/json: {schema: {$ref: "#/components/schemas/List"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+
+  /api/v2/lists/{list_id}:
+    parameters:
+      - $ref: "#/components/parameters/ListId"
+    get:
+      tags: [Lists]
+      summary: One list with its members
+      description: The items are fetched separately, from item-service.
+      responses:
+        "200":
+          description: The list
+          content: {application/json: {schema: {$ref: "#/components/schemas/ListDetails"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    patch:
+      tags: [Lists]
+      summary: Change the title or recipe link (owner only)
+      description: Send only the fields to change, at least one.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/ListInput"}}}
+      responses:
+        "200":
+          description: The updated list (without `role`)
+          content: {application/json: {schema: {$ref: "#/components/schemas/ListBase"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    delete:
+      tags: [Lists]
+      summary: Delete a list (owner only)
+      description: Publishes `list.deleted`, so item-service deletes the items.
+      responses:
+        "204": {description: Deleted}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  /api/v2/lists/{list_id}/members:
+    parameters:
+      - $ref: "#/components/parameters/ListId"
+    get:
+      tags: [Members]
+      summary: Everyone on a list, owner first
+      responses:
+        "200":
+          description: The members
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/Member"}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    post:
+      tags: [Members]
+      summary: Invite someone (owner only)
+      description: |
+        Find the user's id with `GET /api/v2/users?search=` in user-service. Publishes `member.added`,
+        which gives the person access to the items and sends them a notification.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id]
+              properties:
+                user_id: {type: string, format: uuid}
+                role: {type: string, enum: [editor, viewer], default: editor}
+      responses:
+        "201":
+          description: Invited
+          content: {application/json: {schema: {$ref: "#/components/schemas/Member"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409":
+          description: Already a member
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "502":
+          description: user-service gave an unexpected answer
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "503":
+          description: user-service is not reachable, try again
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+
+  /api/v2/lists/{list_id}/members/{user_id}:
+    parameters:
+      - $ref: "#/components/parameters/ListId"
+      - name: user_id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    patch:
+      tags: [Members]
+      summary: Change a member's role (owner only)
+      description: Publishes `member.updated`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role: {type: string, enum: [editor, viewer]}
+      responses:
+        "200":
+          description: The new role
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user_id: {type: string, format: uuid}
+                  role: {type: string, enum: [editor, viewer]}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    delete:
+      tags: [Members]
+      summary: Remove a member, or leave the list
+      description: The owner can remove anyone. Members can remove only themselves. Publishes `member.removed`.
+      responses:
+        "204": {description: Removed}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token from Keycloak. Paste only the token, without "Bearer".
+
+  parameters:
+    ListId:
+      name: list_id
+      in: path
+      required: true
+      schema: {type: integer, example: 1}
+
+  responses:
+    BadRequest:
+      description: The input is not valid
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    Unauthorized:
+      description: The token is missing, invalid or expired
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    Forbidden:
+      description: Your role on this list does not allow this
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    NotFound:
+      description: It does not exist, or you have no access to it
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: {type: string, example: Something went wrong}
+
+    ListInput:
+      type: object
+      properties:
+        title: {type: string, minLength: 1, maxLength: 100, example: Weekend shopping}
+        recipe_link:
+          type: string
+          maxLength: 2000
+          nullable: true
+          description: Must start with http:// or https://. Send null to remove it.
+          example: https://example.com/recipe
+
+    ListBase:
+      type: object
+      properties:
+        id: {type: integer, example: 1}
+        title: {type: string, example: Weekend shopping}
+        recipe_link: {type: string, nullable: true, example: https://example.com/recipe}
+        created_at: {type: string, example: "Fri, 25 Dec 2026 12:00:00 GMT"}
+        owner_username: {type: string, example: alice}
+
+    List:
+      allOf:
+        - $ref: "#/components/schemas/ListBase"
+        - type: object
+          properties:
+            role: {type: string, enum: [owner, editor, viewer], description: YOUR role on the list}
+
+    ListDetails:
+      allOf:
+        - $ref: "#/components/schemas/List"
+        - type: object
+          properties:
+            owner_id: {type: string, format: uuid}
+            members: {type: array, items: {$ref: "#/components/schemas/Member"}}
+
+    Member:
+      type: object
+      properties:
+        user_id: {type: string, format: uuid}
+        username: {type: string, example: bob}
+        role: {type: string, enum: [owner, editor, viewer]}
+        joined_at: {type: string, example: "Fri, 25 Dec 2026 12:00:00 GMT"}

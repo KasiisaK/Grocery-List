@@ -1,0 +1,115 @@
+openapi: 3.0.3
+info:
+  title: user-service
+  version: "2.0"
+  description: |
+    User profiles, search and account deletion.
+
+    **Publishes** (RabbitMQ): `user.deleted`
+
+    **Consumes:** nothing
+servers:
+  - url: /          # same address as this page, so it works both locally and on the VM
+security:
+  - bearerAuth: []  # every endpoint needs a login token
+
+paths:
+  /api/v2/users/me:
+    get:
+      tags: [Users]
+      summary: My profile
+      description: Creates the profile on the first visit and updates the username on later ones.
+      responses:
+        "200":
+          description: The profile
+          content: {application/json: {schema: {$ref: "#/components/schemas/Profile"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+    delete:
+      tags: [Users]
+      summary: Delete my account
+      description: |
+        **Cannot be undone.** Deletes the profile and the Keycloak login, then publishes `user.deleted`
+        so the other services delete their data about the user. If Keycloak fails, nothing is deleted.
+      responses:
+        "204": {description: Deleted}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "502":
+          description: Keycloak could not delete the login, try again
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "503":
+          description: Account deletion is not set up on this server
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+
+  /api/v2/users:
+    get:
+      tags: [Users]
+      summary: Search users by the start of their username
+      description: Returns at most 20 users, never yourself. Fewer than 2 characters gives an empty list.
+      parameters:
+        - name: search
+          in: query
+          schema: {type: string, maxLength: 50}
+          example: bo
+      responses:
+        "200":
+          description: Matching users
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/User"}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+
+  /api/v2/users/{user_id}:
+    get:
+      tags: [Users]
+      summary: One user by id
+      description: Also called by list-service when someone is invited to a list.
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "200":
+          description: The user
+          content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token from Keycloak. Paste only the token, without "Bearer".
+
+  responses:
+    BadRequest:
+      description: The input is not valid
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    Unauthorized:
+      description: The token is missing, invalid or expired
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    NotFound:
+      description: It does not exist, or you have no access to it
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: {type: string, example: Something went wrong}
+
+    User:
+      type: object
+      properties:
+        id: {type: string, format: uuid, description: The user's id in Keycloak}
+        username: {type: string, example: bob}
+
+    Profile:
+      allOf:
+        - $ref: "#/components/schemas/User"
+        - type: object
+          properties:
+            created_at: {type: string, example: "Fri, 25 Dec 2026 12:00:00 GMT"}

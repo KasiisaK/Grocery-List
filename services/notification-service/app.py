@@ -10,7 +10,7 @@ from common.db import get_conn, init_db
 from common.events import start_consumer
 from common.web import create_app
 
-app = create_app(__name__)
+app = create_app(__name__, "/api/v2/notifications")
 
 
 @app.get("/api/v2/notifications")

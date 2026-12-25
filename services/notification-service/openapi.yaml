@@ -1,0 +1,62 @@
+openapi: 3.0.3
+info:
+  title: notification-service
+  version: "2.0"
+  description: |
+    Tells people when they are invited to a list. No endpoint creates notifications, they come from events.
+
+    **Publishes** (RabbitMQ): nothing
+
+    **Consumes:** `member.added`, `user.deleted`
+servers:
+  - url: /          # same address as this page, so it works both locally and on the VM
+security:
+  - bearerAuth: []  # every endpoint needs a login token
+
+paths:
+  /api/v2/notifications:
+    get:
+      tags: [Notifications]
+      summary: My 50 latest notifications
+      responses:
+        "200":
+          description: Newest first
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/Notification"}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+
+  /api/v2/notifications/read:
+    post:
+      tags: [Notifications]
+      summary: Mark all my notifications as read
+      responses:
+        "204": {description: Done}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token from Keycloak. Paste only the token, without "Bearer".
+
+  responses:
+    Unauthorized:
+      description: The token is missing, invalid or expired
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: {type: string, example: Something went wrong}
+
+    Notification:
+      type: object
+      properties:
+        id: {type: integer, example: 1}
+        message: {type: string, example: alice added you to "Weekend shopping" as editor}
+        is_read: {type: boolean}
+        created_at: {type: string, example: "Fri, 25 Dec 2026 12:00:00 GMT"}

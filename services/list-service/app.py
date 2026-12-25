@@ -14,7 +14,7 @@ from common.events import emit, start_consumer, start_outbox_publisher
 from common.validation import (bad_request, json_body, parse_fields, valid_link, valid_text)
 from common.web import create_app
 
-app = create_app(__name__)
+app = create_app(__name__, "/api/v2/lists")
 
 USER_SERVICE_URL = os.environ.get("USER_SERVICE_URL", "http://user-service:8000")
 

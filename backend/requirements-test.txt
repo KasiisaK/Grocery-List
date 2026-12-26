@@ -4,5 +4,5 @@
 # Framework for automated backend and API testing.
 pytest>=8.3,<10
 
-# Measure backend coverage for REQ5.
+# Measure backend coverage.
 pytest-cov>=5,<8

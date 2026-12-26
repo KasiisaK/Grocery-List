@@ -1,4 +1,4 @@
-# Performance analysis (REQ17, REQ18)
+# Performance analysis
 
 ## 1. Goal
 Find out how many simultaneous users the v2 microservice system handles on our hardware, where it

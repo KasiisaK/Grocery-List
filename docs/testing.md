@@ -1,7 +1,7 @@
 
 # Backend Testing
 
-## REQ5 - Code Coverage
+## Code Coverage
 
 Backend tests are written using Pytest and pytest-cov. A separate PostgreSQL database runs in Docker to avoid affecting the application data during testing.
 

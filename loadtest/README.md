@@ -1,4 +1,4 @@
-# Load test (REQ17 + REQ18)
+# Load test
 
 `locustfile.py` simulates users of the grocery app against the v2 microservices.
 `create_test_users.py` prepares Keycloak, `monitor.py` records CPU, memory, queue depth and

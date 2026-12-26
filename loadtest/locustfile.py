@@ -1,4 +1,4 @@
-"""Load test for the Grocery List v2 microservices (REQ17 + REQ18).
+"""Load test for the Grocery List v2 microservices.
 
 Every simulated user logs in to Keycloak as its own test user and then behaves like a real
 person: mostly reading lists and ticking items, sometimes adding items, creating lists,

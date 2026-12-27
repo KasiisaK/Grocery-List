@@ -5,7 +5,7 @@ clusterIssuer: letsencrypt-prod
 secretName: grocery-secrets
 
 images:
-  frontend: ghcr.io/kasiisak/grocery-frontend:4a48314
+  frontend: ghcr.io/kasiisak/grocery-frontend:f5a7a0c
   keycloak: quay.io/keycloak/keycloak:26.0.7
   postgres: postgres:16-alpine
   rabbitmq: rabbitmq:3-management
@@ -41,7 +41,7 @@ databases:
 # Every service gets its own database on the "postgres" server above.
 services:
   user-service:
-    image: ghcr.io/kasiisak/grocery-user-service:4a48314
+    image: ghcr.io/kasiisak/grocery-user-service:f5a7a0c
     database: users_db
     path: /api/v2/users
     env:
@@ -50,16 +50,16 @@ services:
     secretEnv:
       KEYCLOAK_ADMIN_CLIENT_SECRET: KEYCLOAK_ADMIN_CLIENT_SECRET   # see deploy/keycloak-setup.sh
   list-service:
-    image: ghcr.io/kasiisak/grocery-list-service:4a48314
+    image: ghcr.io/kasiisak/grocery-list-service:f5a7a0c
     database: lists_db
     path: /api/v2/lists
     env:
       USER_SERVICE_URL: http://user-service:8000
   item-service:
-    image: ghcr.io/kasiisak/grocery-item-service:4a48314
+    image: ghcr.io/kasiisak/grocery-item-service:f5a7a0c
     database: items_db
     path: /api/v2/items
   notification-service:
-    image: ghcr.io/kasiisak/grocery-notification-service:4a48314
+    image: ghcr.io/kasiisak/grocery-notification-service:f5a7a0c
     database: notifications_db
     path: /api/v2/notifications

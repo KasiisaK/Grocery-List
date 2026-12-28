@@ -4,6 +4,9 @@ metadata:
   name: grocery
   annotations:
     cert-manager.io/cluster-issuer: {{ .Values.clusterIssuer }}
+    # Send http:// visitors to https:// (the Middleware at the bottom of this file).
+    # The name format is <namespace>-<middleware>@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: {{ .Release.Namespace }}-redirect-https@kubernetescrd
 spec:
   ingressClassName: traefik
   tls:
@@ -56,3 +59,14 @@ spec:
                 name: frontend
                 port:
                   number: 80
+---
+# Certificate renewals still work over HTTP: cert-manager answers them through its own
+# temporary Ingress, which does not have this redirect.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: redirect-https
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: true

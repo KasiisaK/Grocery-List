@@ -313,5 +313,7 @@ restart the member had the notification and could add items to the list, without
 ## Related documents
 - [Database design](database.md)
 - [Performance analysis](performance.md)
+- [Security](security.md)
+- [Privacy and ethics](privacy-and-ethics.md)
 - [Testing](testing.md)
 - API documentation: https://group-13-m7011e-ltu.se/api-docs

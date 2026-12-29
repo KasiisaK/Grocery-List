@@ -10,7 +10,8 @@ info:
 
     **Publishes** (RabbitMQ): nothing
 
-    **Consumes:** `list.created`, `list.deleted`, `member.added`, `member.updated`, `member.removed`, `user.deleted`
+    **Consumes:** `list.created`, `list.deleted`, `member.added`, `member.updated`, `member.removed`, `user.deleted`,
+    `recipe.imported`, `recipe.scaled`, `recipe.deleted`
 servers:
   - url: /          # same address as this page, so it works both locally and on the VM
 security:
@@ -96,7 +97,9 @@ paths:
     patch:
       tags: [Items]
       summary: Change or tick an item (owner or editor)
-      description: Send only the fields to change, at least one.
+      description: |
+        Send only the fields to change, at least one. Changing `quantity` or `unit` disconnects the item from
+        its recipe, so the amount no longer follows the number of people.
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/ItemInput"}}}
@@ -169,4 +172,8 @@ components:
         unit: {type: string, nullable: true, example: l}
         is_checked: {type: boolean}
         added_by: {type: string, format: uuid, nullable: true, description: Null if that user deleted their account}
+        recipe_id:
+          type: integer
+          nullable: true
+          description: The imported recipe the item came from. Null for ordinary items and after the amount was changed by hand
         created_at: {type: string, example: "Fri, 25 Dec 2026 12:00:00 GMT"}

@@ -34,13 +34,15 @@ SERVICE_DATABASES = {
     "list-service": "test_lists",
     "item-service": "test_items",
     "notification-service": "test_notifications",
+    "recipe-service": "test_recipes",
 }
 
 SERVICE_TABLES = {
     "user-service": "users, outbox",
     "list-service": "grocery_lists, list_members, outbox",
-    "item-service": "list_items, list_access",
+    "item-service": "list_items, list_access, imported_recipes",
     "notification-service": "notifications, processed_events",
+    "recipe-service": "recipes, outbox",
 }
 
 
@@ -56,6 +58,8 @@ def service(monkeypatch):
 
         path = SERVICE_PATH / name / "app.py"
         module_name = name.replace("-", "_")
+        # Lets app.py import the other files in its folder
+        monkeypatch.syspath_prepend(str(path.parent))
 
         spec = importlib.util.spec_from_file_location(module_name, path)
         module = importlib.util.module_from_spec(spec)

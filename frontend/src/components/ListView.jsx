@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, refreshList } from '../api'
 import ItemsSection from './ItemsSection'
 import MembersSection from './MembersSection'
+import RecipesSection from './RecipesSection'
 
 export default function ListView({ listId, onClose }) {
   const queryClient = useQueryClient()
@@ -74,6 +75,7 @@ export default function ListView({ listId, onClose }) {
       {editing && <EditForm list={list} onDone={() => setEditing(false)} />}
 
       <ItemsSection list={list} canEdit={canEdit} />
+      <RecipesSection list={list} canEdit={canEdit} />
       <MembersSection list={list} isOwner={isOwner} onLeave={closeList} />
     </section>
   )

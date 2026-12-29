@@ -1,0 +1,177 @@
+openapi: 3.0.3
+info:
+  title: recipe-service
+  version: "2.0"
+  description: |
+    Imports recipes from other websites to a list. The ingredients become items in item-service, usually
+    within a second. Works for websites that describe their recipes in the
+    [schema.org](https://schema.org/Recipe) format, which many do.
+
+    Your role on a list is checked with list-service. Owners and editors may import and change recipes,
+    viewers may only read them.
+
+    **Publishes** (RabbitMQ): `recipe.imported`, `recipe.scaled`, `recipe.deleted`
+
+    **Consumes:** `list.deleted`
+servers:
+  - url: /          # same address as this page, so it works both locally and on the VM
+security:
+  - bearerAuth: []  # every endpoint needs a login token
+
+paths:
+  /api/v2/recipes:
+    get:
+      tags: [Recipes]
+      summary: The recipes on a list
+      parameters:
+        - name: list_id
+          in: query
+          required: true
+          schema: {type: integer, minimum: 1}
+          example: 1
+      responses:
+        "200":
+          description: Oldest first
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/Recipe"}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "502": {$ref: "#/components/responses/BadGateway"}
+        "503": {$ref: "#/components/responses/Unavailable"}
+    post:
+      tags: [Recipes]
+      summary: Import a recipe to a list (owner or editor)
+      description: |
+        Downloads the page and saves the recipe. Can take up to about 15 seconds. Publishes `recipe.imported`,
+        so item-service adds the ingredients. An ingredient that is not clearly understood is added as text
+        without an amount.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [list_id, url]
+              properties:
+                list_id: {type: integer, minimum: 1, example: 1}
+                url:
+                  type: string
+                  maxLength: 2000
+                  description: Must start with http:// or https:// and lead to a public website
+                  example: https://example.com/recipe
+      responses:
+        "201":
+          description: Imported
+          content: {application/json: {schema: {$ref: "#/components/schemas/Recipe"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409":
+          description: The recipe is already on the list
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "422":
+          description: The page could not be downloaded, or has no recipe that can be read
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "502": {$ref: "#/components/responses/BadGateway"}
+        "503": {$ref: "#/components/responses/Unavailable"}
+
+  /api/v2/recipes/{recipe_id}:
+    parameters:
+      - name: recipe_id
+        in: path
+        required: true
+        schema: {type: integer, example: 1}
+    patch:
+      tags: [Recipes]
+      summary: Change the number of people (owner or editor)
+      description: |
+        Publishes `recipe.scaled`, so item-service recalculates the amounts. Amounts that someone has changed
+        by hand are left alone.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [servings]
+              properties:
+                servings: {type: integer, minimum: 1, maximum: 100, example: 6}
+      responses:
+        "200":
+          description: The updated recipe
+          content: {application/json: {schema: {$ref: "#/components/schemas/Recipe"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409":
+          description: The recipe does not say how many people it is for, so it cannot be recalculated
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "502": {$ref: "#/components/responses/BadGateway"}
+        "503": {$ref: "#/components/responses/Unavailable"}
+    delete:
+      tags: [Recipes]
+      summary: Remove a recipe and its items (owner or editor)
+      description: |
+        Publishes `recipe.deleted`, so item-service deletes the items that came from the recipe. Items whose
+        amount someone has changed by hand stay.
+      responses:
+        "204": {description: Deleted}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "502": {$ref: "#/components/responses/BadGateway"}
+        "503": {$ref: "#/components/responses/Unavailable"}
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token from Keycloak. Paste only the token, without "Bearer".
+
+  responses:
+    BadRequest:
+      description: The input is not valid
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    Unauthorized:
+      description: The token is missing, invalid or expired
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    Forbidden:
+      description: Your role on this list does not allow this
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    NotFound:
+      description: It does not exist, or you have no access to it
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    BadGateway:
+      description: list-service gave an unexpected answer
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    Unavailable:
+      description: list-service is not reachable, try again
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: {type: string, example: Something went wrong}
+
+    Recipe:
+      type: object
+      properties:
+        id: {type: integer, example: 1}
+        list_id: {type: integer, example: 1}
+        url: {type: string, example: https://example.com/recipe}
+        title: {type: string, example: Pancakes}
+        original_servings:
+          type: integer
+          nullable: true
+          description: The number of people in the original recipe. Null if the page does not say
+          example: 4
+        servings: {type: integer, nullable: true, description: The number of people chosen now, example: 6}
+        instructions: {type: array, items: {type: string}, example: [Whisk the batter., Fry the pancakes.]}
+        created_at: {type: string, example: "Fri, 25 Dec 2026 12:00:00 GMT"}

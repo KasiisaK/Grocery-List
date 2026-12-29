@@ -20,14 +20,14 @@ def valid_text(value, label, max_len):
     return value, None
 
 
-def valid_link(value):
+def valid_link(value, label="recipe_link"):
     if value is None:                       # null clears the link
         return None, None
-    value, error = valid_text(value, "recipe_link", 2000)
+    value, error = valid_text(value, label, 2000)
     if error:
         return None, error
     if not value.lower().startswith(("http://", "https://")):
-        return None, "recipe_link must start with http:// or https://"
+        return None, f"{label} must start with http:// or https://"
     return value, None
 
 

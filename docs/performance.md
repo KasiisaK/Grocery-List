@@ -21,7 +21,7 @@ stops scaling, and why. Compare with the v1 monolith if time allows.
 | Services | 4 microservices, 1 gunicorn worker with 8 threads each |
 | Database | one PostgreSQL 16 server, one database per service |
 | Message broker | RabbitMQ 3, one queue per consuming service |
-| Date of test | 23 December 2026 |
+| Date of test | 23 December 2026, before recipe-service was added |
 
 | Action | Weight | Requests it causes |
 | --- | ---: | --- |

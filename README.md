@@ -12,9 +12,15 @@ the course instructions at [eislab-cps/m7011e](https://github.com/eislab-cps/m70
 
 ## What it does
 - Create lists with items, amounts and a link to the recipe, and tick items off while shopping.
+- Import a recipe from another website: the ingredients become items, and the amounts follow the number of servings.
 - Share a list with others as **editor** or **viewer**. The interface adapts to what each person may do.
 - See other people's changes within a few seconds, without reloading the page.
 - Delete the account, which also removes the user's data from every service.
+
+![An imported recipe with its number of servings and instructions](docs/images/recipe.png)
+
+Recipes can be imported from websites that describe them in the [schema.org](https://schema.org/Recipe) format, for
+example ICA.se and Köket.se.
 
 ## Architecture
 
@@ -26,7 +32,8 @@ flowchart LR
     ingress --> lists["list-service"]
     ingress --> items["item-service"]
     ingress --> notifications["notification-service"]
-    users & lists & items & notifications <-.->|events| rabbit["RabbitMQ"]
+    ingress --> recipes["recipe-service"]
+    users & lists & items & notifications & recipes <-.->|events| rabbit["RabbitMQ"]
 ```
 
 Each service has its own PostgreSQL database and can be updated and restarted on its own. Services tell each other what has
@@ -60,7 +67,7 @@ The first version (v1) was a single Flask application. It is kept in `backend/` 
 | --- | --- |
 | [Architecture](docs/architecture.md) | C4 diagrams, how the parts work together, and why |
 | [Database design](docs/database.md) | Schema, choice of database and design decisions |
-| [Security](docs/security.md) | Login, permissions, SQL injection, XSS and certificates |
+| [Security](docs/security.md) | Login, permissions, SQL injection, XSS, SSRF and certificates |
 | [Privacy and ethics](docs/privacy-and-ethics.md) | GDPR, what data is stored, and an ethical analysis |
 | [Performance](docs/performance.md) | Load tests and bottlenecks |
 | [Testing](docs/testing.md) | How the backend is tested |
@@ -115,7 +122,7 @@ docker compose -p grocery-ms-tests -f compose.microservices.test.yml up --abort-
 ## Project structure
 ```
 frontend/     React application
-services/     The four microservices, and the code they share in common/
+services/     The five microservices, and the code they share in common/
 backend/      v1, the original single application
 gateway/      nginx configuration that replaces the Ingress locally
 deploy/       Helm chart, Argo CD application and Keycloak script

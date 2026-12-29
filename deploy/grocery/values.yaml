@@ -63,3 +63,9 @@ services:
     image: ghcr.io/kasiisak/grocery-notification-service:f6fd9a2
     database: notifications_db
     path: /api/v2/notifications
+  recipe-service:
+    image: ghcr.io/kasiisak/grocery-recipe-service:f6fd9a2   # the pipeline writes the real tag
+    database: recipes_db
+    path: /api/v2/recipes
+    env:
+      LIST_SERVICE_URL: http://list-service:8000

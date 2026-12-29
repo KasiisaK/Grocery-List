@@ -1,5 +1,6 @@
 """item-service: the items on a list.
-Consumes: list.created, list.deleted, member.added, member.updated, member.removed, user.deleted
+Consumes: list.created, list.deleted, member.added, member.updated, member.removed, user.deleted,
+          recipe.imported, recipe.scaled, recipe.deleted
 (it keeps a local copy of who may access which list, see schema.sql)"""
 import os
 import uuid
@@ -19,7 +20,7 @@ OWNER, EDITOR, VIEWER = "owner", "editor", "viewer"
 CAN_EDIT = {OWNER, EDITOR}
 
 ITEM_COLUMNS = ("id, list_id, name, quantity::float8 AS quantity, unit, "
-                "is_checked, added_by, created_at")
+                "is_checked, added_by, recipe_id, created_at")
 
 ITEM_FIELDS = {
     "name": lambda v: valid_text(v, "name", 100),
@@ -130,6 +131,9 @@ def update_item(item_id):
     if not clean:
         return bad_request("Nothing to update")
     assignments = ", ".join(f"{column} = %s" for column in clean)  # names come from ITEM_FIELDS
+    if "quantity" in clean or "unit" in clean:
+        # An amount changed by hand is kept from now on, whatever happens to the recipe
+        assignments += ", recipe_id = NULL, recipe_quantity = NULL"
     with get_conn() as conn:
         role, _ = role_for_item(conn, item_id)
         if role is None:
@@ -169,6 +173,51 @@ def upsert_access(conn, list_id, user_id, role):
     )
 
 
+def add_recipe_items(conn, p):
+    known = conn.execute("SELECT 1 FROM list_access WHERE list_id = %s LIMIT 1", (p["list_id"],)).fetchone()
+    if known is None:
+        # list.created has not arrived yet, or the list is gone. Failing gives the event a few retries.
+        raise LookupError(f"list {p['list_id']} is unknown")
+    first_time = conn.execute(
+        "INSERT INTO imported_recipes (recipe_id, list_id) VALUES (%s, %s) "
+        "ON CONFLICT DO NOTHING RETURNING recipe_id",
+        (p["recipe_id"], p["list_id"]),
+    ).fetchone()
+    if first_time is None:
+        return
+    for item in p["items"]:
+        conn.execute(
+            """
+            INSERT INTO list_items (list_id, added_by, name, quantity, unit, recipe_id, recipe_quantity)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            """,
+            (p["list_id"], uuid.UUID(p["added_by"]), item["name"], item["quantity"], item["unit"],
+             p["recipe_id"], item["quantity"]),
+        )
+
+
+def change_recipe_items(conn, key, p):
+    known = conn.execute(
+        "SELECT 1 FROM imported_recipes WHERE recipe_id = %s", (p["recipe_id"],)
+    ).fetchone()
+    if known is None:
+        # recipe.imported is being retried. Fail too, so that this event is handled after it.
+        raise LookupError(f"recipe {p['recipe_id']} is unknown")
+    if key == "recipe.scaled":
+        # Always calculated from the amount in the recipe, so rounding errors do not add up
+        conn.execute(
+            """
+            UPDATE list_items
+            SET quantity = LEAST(GREATEST(round(recipe_quantity * %s / %s, 2), 0.01), 99999999.99)
+            WHERE recipe_id = %s AND recipe_quantity IS NOT NULL
+            """,
+            (p["servings"], p["original_servings"], p["recipe_id"]),
+        )
+    elif key == "recipe.deleted":
+        # The row in imported_recipes stays, so a repeated recipe.imported cannot bring the items back
+        conn.execute("DELETE FROM list_items WHERE recipe_id = %s", (p["recipe_id"],))
+
+
 def on_event(conn, event):
     key, p = event["routing_key"], event["payload"]
     if key == "list.created":
@@ -176,6 +225,7 @@ def on_event(conn, event):
     elif key == "list.deleted":
         conn.execute("DELETE FROM list_items WHERE list_id = %s", (p["list_id"],))
         conn.execute("DELETE FROM list_access WHERE list_id = %s", (p["list_id"],))
+        conn.execute("DELETE FROM imported_recipes WHERE list_id = %s", (p["list_id"],))
     elif key in ("member.added", "member.updated"):
         upsert_access(conn, p["list_id"], uuid.UUID(p["user_id"]), p["role"])
     elif key == "member.removed":
@@ -186,6 +236,10 @@ def on_event(conn, event):
         # Keep other people's items, but remove the link to the deleted person
         conn.execute("UPDATE list_items SET added_by = NULL WHERE added_by = %s", (uid,))
         conn.execute("DELETE FROM list_access WHERE user_id = %s", (uid,))
+    elif key == "recipe.imported":
+        add_recipe_items(conn, p)
+    elif key in ("recipe.scaled", "recipe.deleted"):
+        change_recipe_items(conn, key, p)
 
 
 init_db(os.path.join(os.path.dirname(os.path.abspath(__file__)), "schema.sql"))

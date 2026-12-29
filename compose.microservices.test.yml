@@ -15,7 +15,7 @@ services:
       timeout: 5s
       retries: 15
 
-  # Run tests for all four backend services.
+  # Run tests for all backend services.
   tests:
     image: python:3.12-slim
     working_dir: /app
@@ -49,6 +49,7 @@ services:
         --cov=/app/services/list-service
         --cov=/app/services/item-service
         --cov=/app/services/notification-service
+        --cov=/app/services/recipe-service
         --cov-report=term-missing
         --cov-report=html:/reports/htmlcov
         --cov-report=xml:/reports/coverage.xml

@@ -12,6 +12,7 @@ the HTTPS certificate is handled. What personal data we store, and why, is in
 | A user opens or changes someone else's list | The user's role on the list is checked on every request |
 | SQL injection | Values are never put into the SQL text. They are sent as separate parameters |
 | Cross-site scripting (XSS) | React shows user input as text, and links must be `http` or `https` |
+| A recipe link makes the server open internal addresses (SSRF) | Only public addresses are allowed, checked again for every redirect |
 | Someone listens to the traffic | HTTPS for all visitors, with a certificate that renews automatically |
 | Passwords leak through Git | Passwords are kept in a Kubernetes Secret and a local `.env` file, never in the repository |
 
@@ -71,7 +72,22 @@ opens the list. This matters here because lists are shared.
   where the visitor came from.
 - **The API answers with JSON**, which browsers do not run as a web page.
 
-## 5. Attacks we tested
+## 5. Links that the server opens (SSRF)
+When a user imports a recipe, recipe-service downloads the page. Without protection, a user could type a link such as
+`http://rabbitmq:15672` and make the service open something that only the inside of the cluster can reach. This is called
+server-side request forgery. The protection is in `services/recipe-service/page_fetcher.py`:
+
+- **Only `http` and `https`, on ports 80 and 443.**
+- **Only public addresses.** The host name is looked up, and if any of its addresses is private, local or reserved, the
+  link is refused.
+- **It connects to the address that was checked.** If the name was looked up again, an attacker's DNS server could give a
+  harmless address first and an internal one the second time (DNS rebinding).
+- **Redirects are followed one at a time**, at most five, with the same checks for each.
+- **Limits:** 3 MB, about 15 seconds, and three downloads at once, so a slow or huge page cannot stop the service.
+
+The page itself is never shown or run. Only the recipe's text is saved, HTML tags are removed, and React shows it as text.
+
+## 6. Attacks we tested
 These were tried on a local copy of the system on 28 December 2026:
 
 | Attempt | Result |
@@ -83,10 +99,20 @@ These were tried on a local copy of the system on 28 December 2026:
 | Save the recipe link `javascript:alert(1)` | 400 Bad Request |
 | Open and delete another user's list | 404 Not Found, nothing was deleted |
 
-The automated tests also check missing and invalid tokens, invalid input, and that a viewer cannot add items. They run
+And these on 29 December 2026, for the recipe import:
+
+| Attempt | Result |
+| --- | --- |
+| Import from `http://rabbitmq:15672/`, `http://postgres/`, `http://localhost/` and `http://169.254.169.254/` | 422, "That address is not allowed" |
+| Import from a public website that redirects to `http://rabbitmq:15672/` | 422, "That address is not allowed" |
+| Import from a website whose certificate is for another name | 422, the page was not downloaded |
+| Import from a website that sends one character per second | 422 after 15 seconds |
+| Import, change or remove a recipe as a viewer, or on another user's list | 403 for the viewer, 404 for the stranger |
+
+The automated tests also check missing and invalid tokens, invalid input, blocked addresses, and what a viewer may do. They run
 on every push.
 
-## 6. HTTPS and certificates
+## 7. HTTPS and certificates
 The site uses HTTPS with a free certificate from Let's Encrypt. Nobody has to request, install or renew it by hand.
 
 | Part | Job |
@@ -102,7 +128,7 @@ Someone who opens `http://` is sent to the same address with `https://`, so no p
 Traefik does this with a `redirectScheme` middleware in `deploy/grocery/templates/ingress.yaml`. To check it:
 
 ```bash
-curl -I http://group-13-m7011e-ltu.se     # 301 Moved Permanently, Location: https://...
+curl -I http://group-13-m7011e-ltu.se     # 308 Permanent Redirect, Location: https://...
 ```
 
 ### How a certificate is issued
@@ -152,7 +178,7 @@ domain, set `clusterIssuer: letsencrypt-staging` in `values.yaml` until it works
 certificates. The issuer's name is part of the Secret's name, so switching to `letsencrypt-prod` always gives a new
 certificate.
 
-## 7. Secrets
+## 8. Secrets
 - On the cluster, passwords are in the Kubernetes Secret `grocery-secrets`, which is created by hand. The Helm chart
   only refers to it by name.
 - Locally, they are in `.env`, which Git ignores.
@@ -160,10 +186,12 @@ certificate.
 
 A Kubernetes Secret is encoded, not encrypted. Anyone with administrator access to the cluster can read it.
 
-## 8. Known limitations
+## 9. Known limitations
 - **No Content-Security-Policy header.** It would limit what a script could do if one got through anyway.
 - **HTTPS ends at Traefik.** Traffic between the pods inside the cluster is not encrypted.
 - **The API accepts calls from any website** (CORS `*`). Another site still cannot act as the user, because the token is
   not sent automatically as a cookie would be. It would be stricter to allow only our own domain.
 - **No limit on the number of requests**, so the API is not protected against someone flooding it.
+- **Only the application blocks internal addresses.** A Kubernetes NetworkPolicy for recipe-service would be a second
+  layer, in case the check in the code had a bug.
 - **The services share one PostgreSQL user**, so a break-in in one service could reach the other services' data.

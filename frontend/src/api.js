@@ -71,6 +71,12 @@ export const api = {
   updateItem: (_listId, itemId, body) => request(`/items/${itemId}`, { method: 'PATCH', body }),
   deleteItem: (_listId, itemId) => request(`/items/${itemId}`, { method: 'DELETE' }),
 
+  // recipe-service (the ingredients become items, which item-service adds a moment later)
+  getRecipes: (listId) => request(`/recipes?list_id=${listId}`),
+  importRecipe: (listId, url) => request('/recipes', { method: 'POST', body: { list_id: listId, url } }),
+  updateRecipe: (id, body) => request(`/recipes/${id}`, { method: 'PATCH', body }),
+  deleteRecipe: (id) => request(`/recipes/${id}`, { method: 'DELETE' }),
+
   // notification-service (no implementation yet, but the API is there)
   getNotifications: () => request('/notifications'),
   markNotificationsRead: () => request('/notifications/read', { method: 'POST' }),

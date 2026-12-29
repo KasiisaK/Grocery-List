@@ -4,5 +4,5 @@ Small fixes:
 3. Kan inte skapa item listing utan ifylda fältt, eller default till st
 
 Later big changes
-1. web scrape receipt länk 
-2. lägg till för hur många personer och ändra antal uppdaterar mängder
+1. web scrape receipt länk [DONE - recipe-service]
+2. lägg till för hur många personer och ändra antal uppdaterar mängder [DONE - recipe-service]

@@ -16,6 +16,7 @@ from common import db, keycloak_admin
         ("list-service", "/api/v2/lists"),
         ("item-service", "/api/v2/items"),
         ("notification-service", "/api/v2/notifications"),
+        ("recipe-service", "/api/v2/recipes"),
     ],
 )
 def test_missing_token(service, name, endpoint):
@@ -33,6 +34,7 @@ def test_missing_token(service, name, endpoint):
         ("list-service", "/api/v2/lists"),
         ("item-service", "/api/v2/items"),
         ("notification-service", "/api/v2/notifications"),
+        ("recipe-service", "/api/v2/recipes"),
     ],
 )
 def test_invalid_token(service, name, endpoint):
@@ -55,6 +57,7 @@ def test_invalid_token(service, name, endpoint):
         ("list-service", "/api/v2/lists"),
         ("item-service", "/api/v2/items"),
         ("notification-service", "/api/v2/notifications"),
+        ("recipe-service", "/api/v2/recipes"),
     ],
 )
 def test_openapi_matches_the_code(service, name, path):

@@ -93,7 +93,7 @@ services:
     restart: unless-stopped
 
   # ------------------------- v2 microservices -------------------------
-  # All four are built from the same services/Dockerfile; SERVICE picks the folder.
+  # All are built from the same services/Dockerfile; SERVICE picks the folder.
   user-service:
     build:
       context: ./services
@@ -123,7 +123,7 @@ services:
       <<: [*keycloak-env, *rabbit-env]
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/lists_db
       ADMIN_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/postgres
-      USER_SERVICE_URL: http://user-service:8000    # the one synchronous call
+      USER_SERVICE_URL: http://user-service:8000    # does an invited user exist?
     depends_on:
       postgres:
         condition: service_healthy
@@ -166,7 +166,26 @@ services:
     networks: [grocery-network]
     restart: unless-stopped
 
-  # One Swagger page for all four services: http://localhost:8000/api-docs
+  # Imports recipes from other websites, so it needs internet access
+  recipe-service:
+    build:
+      context: ./services
+      args:
+        SERVICE: recipe-service
+    environment:
+      <<: [*keycloak-env, *rabbit-env]
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/recipes_db
+      ADMIN_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/postgres
+      LIST_SERVICE_URL: http://list-service:8000    # who may use the list?
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks: [grocery-network]
+    restart: unless-stopped
+
+  # One Swagger page for all services: http://localhost:8000/api-docs
   # It holds no documentation itself. The browser fetches openapi.yaml from each service.
   swagger-ui:
     image: swaggerapi/swagger-ui:v5.30.2
@@ -178,7 +197,8 @@ services:
         [{"name": "user-service", "url": "/api/v2/users/openapi.yaml"},
         {"name": "list-service", "url": "/api/v2/lists/openapi.yaml"},
         {"name": "item-service", "url": "/api/v2/items/openapi.yaml"},
-        {"name": "notification-service", "url": "/api/v2/notifications/openapi.yaml"}]
+        {"name": "notification-service", "url": "/api/v2/notifications/openapi.yaml"},
+        {"name": "recipe-service", "url": "/api/v2/recipes/openapi.yaml"}]
     networks: [grocery-network]
     restart: unless-stopped
 
@@ -194,6 +214,7 @@ services:
       - list-service
       - item-service
       - notification-service
+      - recipe-service
       - swagger-ui
     networks: [grocery-network]
     restart: unless-stopped

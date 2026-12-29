@@ -90,6 +90,16 @@ button.icon:hover:not(:disabled) { background: transparent; color: var(--tomato)
 .item.done .item-name { text-decoration: line-through; text-decoration-color: var(--tomato); text-decoration-thickness: 2px; color: var(--muted); }
 .item.done .amount { color: var(--muted); }
 
+.recipe { margin-top: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 6px; }
+.recipe-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.recipe h4 { font-family: var(--serif); font-size: 1.1rem; overflow-wrap: anywhere; }
+.recipe > p { margin-top: 10px; }
+.recipe summary { cursor: pointer; margin: 12px 0; font-weight: 600; }
+.recipe ol { padding-left: 22px; margin-bottom: 14px; }
+.recipe li { margin-bottom: 8px; overflow-wrap: anywhere; }
+.recipe > button { margin-top: 4px; }
+.servings { min-width: 86px; text-align: center; font-variant-numeric: tabular-nums; }
+
 .people { list-style: none; margin-top: 10px; }
 .people li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .badge { font-size: 0.82rem; color: var(--leaf-dark); background: #e4f0e8; padding: 2px 10px; border-radius: 99px; }

@@ -14,8 +14,9 @@ DEAD_LETTER_EXCHANGE = "grocery.dlx"
 # queue name -> routing keys it receives
 QUEUES = {
     "list-service.q": ["user.deleted"],
-    "item-service.q": ["list.*", "member.*", "user.deleted"],
+    "item-service.q": ["list.*", "member.*", "recipe.*", "user.deleted"],
     "notification-service.q": ["member.added", "user.deleted"],
+    "recipe-service.q": ["list.deleted"],
 }
 
 

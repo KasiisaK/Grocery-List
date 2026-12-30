@@ -1,19 +1,42 @@
 """Database helpers. Every service has its OWN database on the shared Postgres server."""
 import os
+import threading
 import time
 
 import psycopg
 from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict
 from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
 
 DATABASE_URL = os.environ["DATABASE_URL"]                  # this service's database
 ADMIN_DATABASE_URL = os.environ.get("ADMIN_DATABASE_URL")  # same server, database "postgres"
+# 0 = open a new connection for every use. Above 0 = keep up to this many open and reuse them.
+DB_POOL_SIZE = int(os.environ.get("DB_POOL_SIZE", "0"))
+
+_pool = None
+_pool_lock = threading.Lock()
+
+
+def _get_pool():
+    """Created on first use, because the database may not exist before init_db has run."""
+    global _pool
+    with _pool_lock:
+        if _pool is None:
+            _pool = ConnectionPool(
+                DATABASE_URL, min_size=1, max_size=DB_POOL_SIZE, open=True, timeout=10,
+                kwargs={"row_factory": dict_row},
+                # Test a connection before lending it out, so a PostgreSQL restart causes no errors
+                check=ConnectionPool.check_connection,
+            )
+        return _pool
 
 
 def get_conn():
-    """Open a connection (rows come back as dicts). Used in a `with` block it
-    commits on success, rolls back on error and closes the connection."""
+    """A connection (rows come back as dicts), to be used in a `with` block. It commits on
+    success and rolls back on error. Then it is closed, or returned to the pool if there is one."""
+    if DB_POOL_SIZE > 0:
+        return _get_pool().connection()
     return psycopg.connect(DATABASE_URL, row_factory=dict_row)
 
 

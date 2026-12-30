@@ -80,7 +80,8 @@ No hard limit was reached at 100 users. The data shows what is likely to limit t
    at 100 users, about twice item-service (49 %). A likely contributor is that `get_conn()` in
    `services/common/db.py` opens a new database connection for each use instead of reusing one. PostgreSQL
    starts a new process for every connection. The monitor never saw more than 6 open connections at full
-   load, which fits many short-lived connections. The re-test in section 6 is needed to confirm the cause.
+   load, which fits many short-lived connections. The [connection pool
+   experiment](connection-pool-experiment.md) tests this.
 2. **item-service is the busiest of our own services.** It averages 49 % of a core at 100 users, with one
    sample at 101 %. It runs one gunicorn worker process, and Python runs on about one core per process, so
    it would be expected to saturate at roughly 200 users with this workload (an estimate, not measured).

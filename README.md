@@ -70,6 +70,7 @@ The first version (v1) was a single Flask application. It is kept in `backend/` 
 | [Security](docs/security.md) | Login, permissions, SQL injection, XSS, SSRF and certificates |
 | [Privacy and ethics](docs/privacy-and-ethics.md) | GDPR, what data is stored, and an ethical analysis |
 | [Performance](docs/performance.md) | Load tests and bottlenecks |
+| [Connection pool experiment](docs/connection-pool-experiment.md) | Does reusing database connections help? A comparison with 20 runs |
 | [Testing](docs/testing.md) | How the backend is tested |
 
 ## Run it locally

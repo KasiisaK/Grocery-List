@@ -1,0 +1,236 @@
+{
+ "trial": "block1-normal-pool",
+ "variant": "pool",
+ "workload": "normal",
+ "db_pool_size": 8,
+ "finished": "2026-12-30T15:53:38+00:00",
+ "correctness": {
+  "lists_created": 256,
+  "list_created_events": 256,
+  "unsent_events": 0,
+  "messages_waiting": 0,
+  "dead_letters": 0,
+  "lists_left": 0,
+  "items_left": 0,
+  "access_rows_left": 0,
+  "passed": true
+ },
+ "seconds": 45.00100680500009,
+ "users": 100,
+ "stats": {
+  "POST POST /lists": {
+   "requests": 112,
+   "failures": 0,
+   "histogram": {
+    "5": 34,
+    "6": 36,
+    "7": 18,
+    "4": 8,
+    "8": 7,
+    "11": 1,
+    "12": 1,
+    "9": 3,
+    "10": 2,
+    "17": 1,
+    "16": 1
+   }
+  },
+  "PATCH PATCH /items/{id}": {
+   "requests": 450,
+   "failures": 0,
+   "histogram": {
+    "6": 131,
+    "8": 36,
+    "5": 94,
+    "4": 68,
+    "10": 15,
+    "7": 63,
+    "3": 2,
+    "9": 22,
+    "12": 5,
+    "14": 3,
+    "11": 8,
+    "15": 1,
+    "54": 1,
+    "13": 1
+   }
+  },
+  "POST POST /items (retried until list.created arrives)": {
+   "requests": 426,
+   "failures": 0,
+   "histogram": {
+    "5": 99,
+    "6": 86,
+    "4": 125,
+    "3": 35,
+    "8": 29,
+    "12": 3,
+    "9": 12,
+    "11": 5,
+    "7": 29,
+    "10": 3
+   }
+  },
+  "EVENT lag: list.created -> usable in item-service": {
+   "requests": 113,
+   "failures": 0,
+   "histogram": {
+    "440": 4,
+    "580": 1,
+    "530": 11,
+    "110": 21,
+    "210": 1,
+    "220": 26,
+    "320": 20,
+    "540": 5,
+    "430": 12,
+    "420": 3,
+    "330": 5,
+    "550": 1,
+    "120": 2,
+    "230": 1
+   }
+  },
+  "GET GET /lists/{id}": {
+   "requests": 725,
+   "failures": 0,
+   "histogram": {
+    "3": 12,
+    "7": 105,
+    "5": 252,
+    "6": 155,
+    "4": 120,
+    "9": 22,
+    "8": 38,
+    "10": 9,
+    "11": 5,
+    "18": 2,
+    "12": 4,
+    "20": 1
+   }
+  },
+  "GET GET /items?list_id=": {
+   "requests": 725,
+   "failures": 0,
+   "histogram": {
+    "5": 185,
+    "4": 264,
+    "3": 73,
+    "6": 92,
+    "7": 42,
+    "2": 1,
+    "9": 14,
+    "8": 30,
+    "14": 3,
+    "11": 7,
+    "10": 8,
+    "12": 3,
+    "15": 1,
+    "13": 2
+   }
+  },
+  "GET GET /lists": {
+   "requests": 327,
+   "failures": 0,
+   "histogram": {
+    "4": 106,
+    "5": 105,
+    "7": 17,
+    "6": 68,
+    "3": 11,
+    "10": 1,
+    "8": 9,
+    "9": 8,
+    "12": 1,
+    "16": 1
+   }
+  },
+  "GET GET /items/counts": {
+   "requests": 327,
+   "failures": 0,
+   "histogram": {
+    "4": 122,
+    "5": 101,
+    "8": 5,
+    "3": 41,
+    "6": 33,
+    "7": 15,
+    "10": 3,
+    "11": 2,
+    "9": 4,
+    "14": 1
+   }
+  },
+  "GET GET /users?search=": {
+   "requests": 241,
+   "failures": 0,
+   "histogram": {
+    "5": 95,
+    "4": 61,
+    "11": 6,
+    "3": 7,
+    "7": 12,
+    "6": 46,
+    "15": 2,
+    "10": 3,
+    "8": 7,
+    "9": 2
+   }
+  },
+  "POST POST /items": {
+   "requests": 375,
+   "failures": 0,
+   "histogram": {
+    "4": 50,
+    "5": 113,
+    "7": 62,
+    "6": 85,
+    "9": 19,
+    "3": 2,
+    "8": 28,
+    "10": 6,
+    "16": 1,
+    "12": 3,
+    "11": 4,
+    "15": 1,
+    "14": 1
+   }
+  },
+  "POST POST /lists/{id}/members": {
+   "requests": 120,
+   "failures": 0,
+   "histogram": {
+    "11": 22,
+    "9": 19,
+    "20": 3,
+    "8": 5,
+    "10": 16,
+    "7": 1,
+    "15": 3,
+    "16": 6,
+    "12": 14,
+    "14": 11,
+    "18": 1,
+    "13": 13,
+    "19": 2,
+    "25": 1,
+    "17": 2,
+    "21": 1
+   }
+  }
+ },
+ "cpu_seconds": {
+  "postgres": 4.404184366,
+  "rabbitmq": 12.894415738,
+  "gateway": 1.3142804829999999,
+  "keycloak": 0.154147382000005,
+  "user-service": 3.0552180050000004,
+  "list-service": 6.260315225,
+  "item-service": 8.409740883000001,
+  "notification-service": 2.223440117,
+  "recipe-service": 2.192613738
+ },
+ "load_generator_cpu_seconds": 5.133594716,
+ "errors": [],
+ "lists_created_in_whole_run": 256
+}

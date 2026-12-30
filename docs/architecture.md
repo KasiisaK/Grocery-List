@@ -391,6 +391,7 @@ We also stopped both RabbitMQ and item-service, created a list, imported a recip
 ## Related documents
 - [Database design](database.md)
 - [Performance analysis](performance.md)
+- [Connection pool experiment](connection-pool-experiment.md)
 - [Security](security.md)
 - [Privacy and ethics](privacy-and-ethics.md)
 - [Testing](testing.md)

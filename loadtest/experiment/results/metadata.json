@@ -1,0 +1,78 @@
+{
+ "started": "2026-12-30T15:47:25+00:00",
+ "git_commit": "161606b3eb898d9044b1455c97e2d72ee64f8a58",
+ "uncommitted_files": "M services/common/db.py\n M services/common/requirements.txt\n?? loadtest/experiment/",
+ "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+ "cpu_count": 4,
+ "memory_gib": 15.7,
+ "platform": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+ "docker": "29.10.2",
+ "packages": [
+  "blinker==1.9.0",
+  "certifi==2026.11.20",
+  "cffi==2.1.1",
+  "charset-normalizer==3.5.3",
+  "click==8.5.1",
+  "cryptography==51.0.1",
+  "Flask==3.1.3",
+  "flask-cors==6.1.0",
+  "gunicorn==27.0.1",
+  "idna==3.22",
+  "itsdangerous==2.2.0",
+  "Jinja2==3.1.6",
+  "MarkupSafe==3.0.4",
+  "pika==1.5.2",
+  "psycopg==3.3.11",
+  "psycopg-binary==3.3.11",
+  "psycopg-pool==3.3.4",
+  "pycparser==3.12",
+  "PyJWT==2.15.1",
+  "requests==2.34.2",
+  "typing_extensions==4.16.0",
+  "urllib3==2.8.1",
+  "Werkzeug==3.1.9"
+ ],
+ "users": 100,
+ "spawn_rate": 20,
+ "warmup_s": 15,
+ "measure_s": 45,
+ "workloads_think_time_s": {
+  "normal": [
+   "1",
+   "3"
+  ],
+  "stress": [
+   "0.1",
+   "0.5"
+  ]
+ },
+ "variants_db_pool_size": {
+  "baseline": 0,
+  "pool": 8
+ },
+ "seed": 7011,
+ "load_cpus": "0",
+ "system_cpus": "1-3",
+ "order": [
+  "block1-stress-baseline",
+  "block1-normal-baseline",
+  "block1-stress-pool",
+  "block1-normal-pool",
+  "block2-normal-pool",
+  "block2-stress-pool",
+  "block2-normal-baseline",
+  "block2-stress-baseline",
+  "block3-stress-baseline",
+  "block3-stress-pool",
+  "block3-normal-pool",
+  "block3-normal-baseline",
+  "block4-stress-baseline",
+  "block4-normal-baseline",
+  "block4-stress-pool",
+  "block4-normal-pool",
+  "block5-stress-baseline",
+  "block5-stress-pool",
+  "block5-normal-pool",
+  "block5-normal-baseline"
+ ]
+}

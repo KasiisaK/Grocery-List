@@ -1,0 +1,251 @@
+{
+ "trial": "block2-normal-pool",
+ "variant": "pool",
+ "workload": "normal",
+ "db_pool_size": 8,
+ "finished": "2026-12-30T15:55:01+00:00",
+ "correctness": {
+  "lists_created": 277,
+  "list_created_events": 277,
+  "unsent_events": 0,
+  "messages_waiting": 0,
+  "dead_letters": 0,
+  "lists_left": 0,
+  "items_left": 0,
+  "access_rows_left": 0,
+  "passed": true
+ },
+ "seconds": 45.00079044999984,
+ "users": 100,
+ "stats": {
+  "POST POST /items (retried until list.created arrives)": {
+   "requests": 451,
+   "failures": 0,
+   "histogram": {
+    "6": 94,
+    "8": 18,
+    "5": 102,
+    "4": 130,
+    "10": 6,
+    "9": 13,
+    "3": 36,
+    "7": 38,
+    "13": 5,
+    "11": 4,
+    "12": 2,
+    "14": 1,
+    "15": 1,
+    "35": 1
+   }
+  },
+  "EVENT lag: list.created -> usable in item-service": {
+   "requests": 125,
+   "failures": 0,
+   "histogram": {
+    "310": 2,
+    "260": 1,
+    "320": 18,
+    "220": 21,
+    "540": 2,
+    "420": 3,
+    "530": 7,
+    "110": 21,
+    "430": 19,
+    "210": 6,
+    "330": 9,
+    "440": 4,
+    "120": 8,
+    "340": 2,
+    "550": 1,
+    "240": 1
+   }
+  },
+  "GET GET /lists/{id}": {
+   "requests": 711,
+   "failures": 0,
+   "histogram": {
+    "9": 17,
+    "5": 242,
+    "7": 56,
+    "6": 156,
+    "4": 139,
+    "3": 14,
+    "8": 45,
+    "10": 16,
+    "16": 1,
+    "15": 3,
+    "13": 4,
+    "11": 7,
+    "14": 2,
+    "12": 8,
+    "46": 1
+   }
+  },
+  "GET GET /items?list_id=": {
+   "requests": 711,
+   "failures": 0,
+   "histogram": {
+    "4": 266,
+    "3": 71,
+    "6": 82,
+    "9": 15,
+    "10": 11,
+    "5": 171,
+    "7": 44,
+    "8": 41,
+    "14": 2,
+    "11": 5,
+    "13": 2,
+    "27": 1
+   }
+  },
+  "PATCH PATCH /items/{id}": {
+   "requests": 480,
+   "failures": 0,
+   "histogram": {
+    "8": 42,
+    "4": 48,
+    "5": 103,
+    "7": 72,
+    "6": 136,
+    "17": 1,
+    "9": 25,
+    "11": 16,
+    "12": 11,
+    "3": 2,
+    "10": 14,
+    "13": 4,
+    "19": 1,
+    "22": 1,
+    "16": 1,
+    "14": 2,
+    "18": 1
+   }
+  },
+  "GET GET /lists": {
+   "requests": 328,
+   "failures": 0,
+   "histogram": {
+    "5": 113,
+    "4": 99,
+    "8": 16,
+    "6": 47,
+    "7": 21,
+    "3": 11,
+    "14": 1,
+    "12": 1,
+    "9": 9,
+    "11": 5,
+    "10": 5
+   }
+  },
+  "GET GET /items/counts": {
+   "requests": 328,
+   "failures": 0,
+   "histogram": {
+    "4": 133,
+    "5": 86,
+    "7": 23,
+    "6": 38,
+    "8": 16,
+    "3": 14,
+    "10": 5,
+    "13": 1,
+    "18": 1,
+    "9": 7,
+    "11": 2,
+    "12": 1,
+    "19": 1
+   }
+  },
+  "POST POST /items": {
+   "requests": 347,
+   "failures": 0,
+   "histogram": {
+    "6": 92,
+    "8": 23,
+    "5": 104,
+    "10": 11,
+    "4": 41,
+    "7": 47,
+    "9": 17,
+    "3": 3,
+    "11": 2,
+    "15": 1,
+    "16": 2,
+    "14": 1,
+    "33": 1,
+    "36": 1,
+    "13": 1
+   }
+  },
+  "POST POST /lists": {
+   "requests": 122,
+   "failures": 0,
+   "histogram": {
+    "5": 38,
+    "4": 13,
+    "6": 38,
+    "7": 11,
+    "10": 8,
+    "16": 1,
+    "9": 4,
+    "11": 2,
+    "8": 3,
+    "14": 2,
+    "17": 1,
+    "18": 1
+   }
+  },
+  "GET GET /users?search=": {
+   "requests": 216,
+   "failures": 0,
+   "histogram": {
+    "6": 36,
+    "4": 71,
+    "5": 80,
+    "13": 1,
+    "12": 1,
+    "3": 9,
+    "9": 2,
+    "7": 10,
+    "10": 1,
+    "8": 3,
+    "11": 1,
+    "14": 1
+   }
+  },
+  "POST POST /lists/{id}/members": {
+   "requests": 101,
+   "failures": 0,
+   "histogram": {
+    "12": 15,
+    "10": 21,
+    "11": 20,
+    "9": 13,
+    "15": 5,
+    "14": 8,
+    "8": 3,
+    "16": 3,
+    "13": 8,
+    "19": 3,
+    "20": 1,
+    "26": 1
+   }
+  }
+ },
+ "cpu_seconds": {
+  "postgres": 4.369068507000001,
+  "rabbitmq": 13.091039497,
+  "gateway": 1.300020853,
+  "keycloak": 0.1632545199999953,
+  "user-service": 2.9703497879999996,
+  "list-service": 6.281276103,
+  "item-service": 8.693314425,
+  "notification-service": 2.2338317489999997,
+  "recipe-service": 2.3056280230000006
+ },
+ "load_generator_cpu_seconds": 5.049374195,
+ "errors": [],
+ "lists_created_in_whole_run": 277
+}

@@ -1,8 +1,6 @@
 Small fixes:
-1. fixa amount inte kan ta decimal tal typ 0.5 dl 1. [FIXED - TESTED LOCALLY] Stöd för decimaltal i amount.
-2. Om man klickar på "Create" ge feedback at ingenting är fylt it över  [FIXED - TESTED LOCALLY] Feedback vid tomt listnamn
-3. Kan inte skapa item listing utan ifylda fältt, eller default till st
+Add check boxes for instruction to indicate what has been done.
+Paste recipe link into "List Create" and auto import with name.
 
 Later big changes
-1. web scrape receipt länk [DONE - recipe-service]
-2. lägg till för hur många personer och ändra antal uppdaterar mängder [DONE - recipe-service]
+Able to import multiple recipes and divide them into section so that you can work on multiple recipes at once. 
